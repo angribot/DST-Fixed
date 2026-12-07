@@ -8,7 +8,7 @@ local vaultroom_defs = require("prefabs/vaultroom_defs")
 local KEY_ROOM = "key1"
 local VAULT_HASH = VIRTUALROOMSETNAMETOHASH[VIRTUALROOMSETS.VAULT]
 
--- Vanilla componentutil.lua:CanVRSTeleportToVRS (765779): copy of the from_canleave check, which also rejects the Sanctum rooms
+-- Vanilla componentutil.lua:CanVRSTeleportToVRS (765779): local; its from_canleave check is copied with the Sanctum rooms added as refused
 local function CanTeleportFrom(x, y, z)
 	local map = TheWorld.Map
 	local roomsethash = map:GetVirtualRoomSetHashAtPoint(x, y, z)
@@ -22,7 +22,7 @@ local function CanTeleportFrom(x, y, z)
 	return not map:IsVirtualRoomSetTeleportingOutProhibited(roomsethash)
 end
 
--- Vanilla prefabs/vault_teleporter.lua:ShouldTeleportFollower (765779): copy
+-- Vanilla prefabs/vault_teleporter.lua:ShouldTeleportFollower (765779): local, copied unchanged
 local function ShouldTeleportFollower(follower)
 	if follower.components.follower and follower.components.follower.noleashing then
 		return false
@@ -35,7 +35,7 @@ local function ShouldTeleportFollower(follower)
 	return true
 end
 
--- Vanilla prefabs/vault_teleporter.lua:GetToOrFromVaultTeleportTargetsFor (765779): copy
+-- Vanilla prefabs/vault_teleporter.lua:GetToOrFromVaultTeleportTargetsFor (765779): local, copied unchanged
 local function GetToOrFromVaultTeleportTargetsFor(doer)
 	local onecopycache = { [doer] = true }
 	if doer.components.leader then
@@ -128,7 +128,8 @@ end
 
 AddAction(VAULT_EXPRESS)
 
-AddComponentAction("INVENTORY", "inventoryitem", function(inst, doer, actions)
+-- Vanilla componentactions.lua:AddComponentAction (765779): keeps one function per mod, action type and component; Reskin From Inventory holds inventoryitem
+AddComponentAction("INVENTORY", "tradable", function(inst, doer, actions)
 	if inst.prefab ~= "vault_orb" then
 		return
 	end
