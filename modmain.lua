@@ -66,6 +66,7 @@ local config_table = {
 	HALLOWEEN = "disable_halloween_candies",
 	WINTERSFEASTLOOTS = "disable_wintersfeast_trash",
 	TRAPFUMAROLEOFFSCREEN = "trap_fumarole_offscreen_throttle",
+	VAULT_EXPRESS = "vault_express",
 
 	RANDOMLIGHTS = "random_winter_lights",
 	CROWNFRAGMENT = "crown_fragment_recipe",
