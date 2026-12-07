@@ -6,20 +6,20 @@ local function zheng(zh, en)
 	return LOC[locale] or en
 end
 
-version = "2.31.0"
+version = "2.32.0"
 name = zheng("纯净辅助", "Too Strong Fixed")
 author = zheng("鸭子乐园", "Ducklantis")
 
 local new_modules = {
-	REPAIR_KIT_STACKS = true,
+	VAULT_EXPRESS = true,
 }
 
 changelog = zheng(
 	[[
-- 新模块【修补套件更大堆叠】
+- 新模块【圣殿直通车】
 ]],
 	[[
-- New module: Repair Kit More Stacks
+- New module: Sanctum Express
 ]]
 )
 description = zheng("版本: ", "Version: ") .. version .. zheng("\n\n本次更新:\n", "\n\nChange:\n") .. changelog
@@ -463,6 +463,16 @@ configuration_options = {
 		hover = zheng(
 			"远离所有玩家时，撒开的煤炭每2.5秒检测一次目标，煤炭上的灼烧目标每2.5秒更新一次（原版分别为0.5秒和每帧），减轻堆满掉落物的煤炭农场造成的卡顿。生物和即将起火的可燃物仍每帧更新。",
 			"While away from all players, scattered Coals look for targets every 2.5 seconds instead of 0.5, and targets burning on them update every 2.5 seconds instead of every frame, reducing lag from Coals farms piled with loot. Creatures and burnables about to catch fire still update every frame."
+		),
+		options = boolean,
+		default = false,
+	},
+	{
+		name = "VAULT_EXPRESS",
+		label = zheng("圣殿直通车", "Sanctum Express"),
+		hover = zheng(
+			"装备路标导航仪时，可以消耗一个传送宝珠直接传送到圣殿最里面的房间",
+			"With a Waymark Compass equipped, spend a Portation Orb to teleport straight to the Sanctum's innermost room."
 		),
 		options = boolean,
 		default = false,
