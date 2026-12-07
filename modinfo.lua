@@ -6,21 +6,20 @@ local function zheng(zh, en)
 	return LOC[locale] or en
 end
 
-version = "2.31.0"
+version = "2.32.0"
 name = zheng("纯净辅助", "Too Strong Fixed")
 author = zheng("鸭子乐园", "Ducklantis")
 
 local new_modules = {
-	REPAIR_KIT_STACKS = true,
 	VAULT_EXPRESS = true,
 }
 
 changelog = zheng(
 	[[
-- 新模块【修补套件更大堆叠】
+- 新模块【圣殿直通车】
 ]],
 	[[
-- New module: Repair Kit More Stacks
+- New module: Sanctum Express
 ]]
 )
 description = zheng("版本: ", "Version: ") .. version .. zheng("\n\n本次更新:\n", "\n\nChange:\n") .. changelog
