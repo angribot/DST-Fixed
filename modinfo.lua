@@ -6,7 +6,7 @@ local function zheng(zh, en)
 	return LOC[locale] or en
 end
 
-version = "2.32.0"
+version = "2.32.1"
 name = zheng("纯净辅助", "Too Strong Fixed")
 author = zheng("鸭子乐园", "Ducklantis")
 
@@ -16,9 +16,15 @@ local new_modules = {
 
 changelog = zheng(
 	[[
+- 【强化启迪之冠】月亮碎片消耗计入全部攻击倍率
+
+近期更新：
 - 新模块【圣殿直通车】
 ]],
 	[[
+- Enhanced Enlightened Crown counts every damage multiplier in Moon Shard use
+
+Recent Changes:
 - New module: Sanctum Express
 ]]
 )
