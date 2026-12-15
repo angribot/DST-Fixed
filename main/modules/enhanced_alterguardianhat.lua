@@ -8,12 +8,11 @@ local function do_glash_attack(inst, attacker, target)
 	attacker.components.combat.damagemultiplier = prev_damagemultiplier
 end
 
-local function get_attacker_mult(attacker)
-	local damagemult = attacker.components.combat.damagemultiplier or 1
-	damagemult = math.min(2, damagemult)
-	damagemult = math.max(1, damagemult)
-	local electricmult = attacker.components.electricattacks and 1.5 or 1
-	return damagemult * electricmult
+local function get_attacker_mult(attacker, target)
+	local combat = attacker.components.combat
+	local damagemult = math.max((combat.damagemultiplier or 1) * combat.externaldamagemultipliers:Get(), 1)
+	local electricmult = attacker.components.electricattacks ~= nil and target:IsValid() and not IsEntityElectricImmune(target) and 0.5 or 0
+	return 0.5 * (damagemult + 1) + electricmult
 end
 
 local PUNCHINGBAGS = {
@@ -53,7 +52,7 @@ local function glash_fn(inst, owner, data)
 		if target_testfn(target, owner) then
 			do_glash_attack(inst, owner, target)
 
-			if owner.components.sanity and math.random() < (0.25 * get_attacker_mult(owner)) then
+			if owner.components.sanity and math.random() < (0.25 * get_attacker_mult(owner, target)) then
 				inst.components.container:ConsumeByName("moonglass", 1)
 			end
 		end
