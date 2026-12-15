@@ -1,473 +1,792 @@
-local AddPlayerPostInit = AddPlayerPostInit
-local AddPrefabPostInit = AddPrefabPostInit
 local AddClassPostConstruct = AddClassPostConstruct
-local modimport = modimport
+local AddPrefabPostInit = AddPrefabPostInit
+local AddPlayerPostInit = AddPlayerPostInit
+local AddSimPostInit = AddSimPostInit
+local namespace = modname .. ".localize_description"
 GLOBAL.setfenv(1, GLOBAL)
 
-STRCODE_HEADER = "/strcode "
-STRCODE_SUBFMT = {}
-STRCODE_ANNOUNCE = {}
-STRCODE_TALKER = {}
-STRCODE_POSSIBLENAMES = {}
-
-function EncodeDrawNameCode(ent)
-	ent:DoTaskInTime(0, function(inst)
-		inst.drawnameoverride = EncodeStrCode({ content = "NAMES." .. string.upper(inst.prefab) })
-	end)
-end
-
-function IsStrCode(value)
-	return type(value) == "string" and value:find("^" .. STRCODE_HEADER)
-end
-
-function SubStrCode(str)
-	return str:sub(#STRCODE_HEADER + 1, -1)
-end
-
-function EncodeStrCode(tbl)
-	return STRCODE_HEADER .. json.encode(tbl)
-end
-
-local function getmodifiedstring(base_str, topic_tab, modifier)
-	if type(modifier) == "table" then
-		local tab = topic_tab
-		for _, v in ipairs(modifier) do
-			if tab == nil then
-				return nil
-			end
-			tab = tab[v]
-			base_str = base_str .. "." .. v
+local function Lookup(path)
+	local value = STRINGS
+	for key in path:gmatch("[^.]+") do
+		if type(value) ~= "table" then
+			return
 		end
-		return base_str
-	elseif modifier ~= nil then
-		local tab = topic_tab[modifier]
-		local postfix = (type(tab) == "table" and #tab > 0 and modifier .. "." .. tostring(math.random(#tab)))
-			or (tab and modifier)
-			or (topic_tab.GENERIC and "GENERIC")
-			or (#topic_tab > 0 and tostring(math.random(#topic_tab)))
-		if postfix then
-			return base_str .. "." .. postfix
+		value = value[tonumber(key) or key]
+	end
+	if type(value) == "string" then
+		return value
+	end
+end
+
+local function NameKey(prefab)
+	local key = string.upper(prefab)
+	return STRINGS.NAMES[key] and "NAMES." .. key or nil
+end
+
+local function DisplayName(key, template)
+	local name = Lookup(key)
+	if name and template and template ~= "" then
+		if template == "BLUEPRINT" then
+			return name .. " " .. STRINGS.NAMES.BLUEPRINT
+		end
+		local fmt = STRINGS.NAMES[template]
+		return fmt and subfmt(fmt, { item = name, food = name }) or nil
+	end
+	return name
+end
+
+local function LegacyName(name)
+	local payload = name and name:match("^/strcode ({.*})$")
+	if not payload then
+		return
+	end
+	local ok, data = pcall(json.decode, payload)
+	if not ok or type(data) ~= "table" then
+		return
+	end
+	local content = data.content
+	if type(content) == "table" then
+		if type(content[1]) == "string" and content[2] == "$ " and content[3] == "NAMES.BLUEPRINT" then
+			return content[1]:match("^NAMES%.[%w_]+$"), "BLUEPRINT"
 		end
 	else
-		local postfix = (topic_tab.GENERIC and "GENERIC") or (#topic_tab > 0 and tostring(math.random(#topic_tab)))
-		if postfix then
-			return base_str .. "." .. postfix
+		local template = type(content) == "string" and content:match("^NAMES%.([%w_]+)$")
+		if not template then
+			return
+		end
+		if data.strtype == "subfmt" and type(data.params) == "table" then
+			local arg = data.params.item or data.params.food
+			return type(arg) == "string" and arg:match("^/strcode (NAMES%.[%w_]+)$"), template
+		end
+		local generic = content .. "_SCRAPBOOK"
+		return Lookup(generic) and generic or content
+	end
+end
+
+local function RestoreName(prefab, data)
+	if data and data.name and not data.name_author_netid then
+		if data.fixed_name_key then
+			data.name = Lookup(data.fixed_name_key) or data.name
+			return data.fixed_name_key
+		elseif prefab == "blueprint" or prefab == "sketch" or prefab == "tacklesketch" then
+			local key, template = LegacyName(data.name)
+			if key then
+				data.name = DisplayName(key, template) or STRINGS.NAMES.UNKNOWN
+			end
 		end
 	end
 end
 
-local function getcharacterstring(base_str, tab, item, modifier)
-	if tab then
-		local topic_tab = tab[item]
-		if type(topic_tab) == "string" then
-			return base_str .. "." .. item
-		elseif type(topic_tab) == "table" then
-			base_str = base_str .. "." .. item
-			return getmodifiedstring(base_str, topic_tab, modifier)
+local function RestoreDrawing(data)
+	local label = data.fixed_drawing
+	if label == nil then
+		if not data.imagename then
+			return NameKey(data.drawable.image)
+		end
+		local key, template = LegacyName(data.imagename)
+		if not key then
+			return
+		end
+		label = { key = key, template = template }
+		data.fixed_drawing = label
+		data.imagename = nil
+	end
+	if label then
+		data.imagename = DisplayName(label.key, label.template) or data.imagename or STRINGS.NAMES.UNKNOWN
+		return label.key, label.template
+	end
+end
+
+local function RecipeName(inst)
+	if inst.prefab == "blueprint" then
+		return NameKey(inst.recipetouse) or "NAMES.UNKNOWN", inst.is_rare and "BLUEPRINT_RARE" or "BLUEPRINT"
+	elseif inst.prefab == "sketch" or inst.prefab == "tacklesketch" then
+		return NameKey(inst:GetRecipeName()), string.upper(inst.prefab)
+	elseif inst.recipe_name and inst.cooker_name then
+		return NameKey(inst.recipe_name), "COOKINGRECIPECARD"
+	end
+end
+
+local name_lists = {}
+for key, list in pairs(STRINGS) do
+	if key:match("NAMES$") and type(list) == "table" and #list > 0 then
+		name_lists[list] = key .. "."
+	end
+end
+
+local function NameList(list)
+	if list then
+		if name_lists[list] then
+			return name_lists[list]
+		end
+		for _, prefix in ipairs({ "MOOSE", "MOOSEEGG", "MOOSENEST" }) do
+			if list[1] == STRINGS.NAMES[prefix .. "1"] and list[2] == STRINGS.NAMES[prefix .. "2"] then
+				return "NAMES." .. prefix
+			end
 		end
 	end
 end
 
-local function GetSpeechCharacter(inst)
-	local character = type(inst) == "string" and inst or (inst ~= nil and inst.prefab or nil)
-	local talker = type(inst) == "table" and inst.components and inst.components.talker
-	if talker and talker.speechproxy then
-		character = talker.speechproxy
+local Named = require("components/named")
+local PickNewName = Named.PickNewName
+
+-- Vanilla components/named.lua:Named:PickNewName (765779): keep the selected index even if several names have the same translation
+function Named:PickNewName()
+	local list = self.possiblenames
+	local prefix = NameList(list)
+	if not prefix then
+		return PickNewName(self)
 	end
-	return character ~= nil and string.upper(character) or nil
+	local index = math.random(#list)
+	self.fixed_name_key = prefix .. index
+	self:SetName(list[index])
 end
 
-function GetStringCode(inst, stringtype, modifier, stringformat, params)
-	local character = GetSpeechCharacter(inst)
+local NamedSave = Named.OnSave
+function Named:OnSave()
+	local data = NamedSave(self)
+	if data then
+		data.fixed_name_key = self.fixed_name_key
+	end
+	return data
+end
 
-	local specialcharacter = type(inst) == "table" and ((inst:HasTag("mime") and "mime") or (inst:HasTag("playerghost") and "ghost")) or character
+local NamedLoad = Named.OnLoad
+function Named:OnLoad(data)
+	self.fixed_name_key = RestoreName(self.inst.prefab, data)
+	return NamedLoad(self, data)
+end
 
-	if GetSpecialCharacterString(specialcharacter) then
+local function NameForReplica(inst, name, author)
+	local named = inst.components.named
+	if author ~= "" or name == "" or named.nameformat then
+		named.fixed_name_key = nil
 		return
 	end
-
-	if stringtype then
-		stringtype = string.upper(stringtype)
+	if named.fixed_name_key and Lookup(named.fixed_name_key) == name then
+		return named.fixed_name_key
 	end
-	if modifier then
-		if type(modifier) == "table" then
-			for i, v in ipairs(modifier) do
-				modifier[i] = string.upper(v)
+	named.fixed_name_key = nil
+	local prefix = NameList(named.possiblenames)
+	if prefix then
+		for i, possible in ipairs(named.possiblenames) do
+			if name == possible then
+				named.fixed_name_key = prefix .. i
+				return named.fixed_name_key
 			end
-		else
-			modifier = string.upper(modifier)
 		end
 	end
-
-	local str = character and getcharacterstring("CHARACTERS." .. character, STRINGS.CHARACTERS[character], stringtype, modifier)
-		or getcharacterstring("CHARACTERS.GENERIC", STRINGS.CHARACTERS.GENERIC, stringtype, modifier)
-	if str then
-		local ret = {
-			strtype = stringformat,
-			content = str,
-			params = params,
-		}
-		return EncodeStrCode(ret)
+	local key, template = RecipeName(inst)
+	if key and DisplayName(key, template) == name then
+		return key, template
 	end
 end
-local get_string = GetString
-function GetString(inst, stringtype, modifier, ...)
-	return GetStringCode(inst, stringtype, modifier) or get_string(inst, stringtype, modifier, ...)
-end
 
-local function GetDescriptionCodes(character, inst, item, itemname, modifier)
-	local speech = character and STRINGS.CHARACTERS[character]
-	local content = {}
-	if not speech then
-		return content
-	end
-
-	local base = "CHARACTERS." .. character
-	local description = getcharacterstring(base .. ".DESCRIBE", speech.DESCRIBE, itemname, modifier)
-	if description then
-		table.insert(content, description)
-	end
-
-	local function AddAnnouncement(name)
-		local str = getcharacterstring(base, speech, name, modifier)
-		if str then
-			table.insert(content, str)
-		end
-	end
-
-	-- Vanilla stringutil.lua:GetDescription_AddSpecialCases (763928): same announcements, conditions and order
-	if type(inst) == "table" then
-		if item.components.shadowlevel ~= nil and inst:HasTag("shadowmagic") then
-			AddAnnouncement("ANNOUNCE_SHADOWLEVEL_ITEM")
-		end
-		if inst.components.foodmemory ~= nil and inst.components.foodmemory:GetMemoryCount(item.prefab) > 0 then
-			AddAnnouncement("ANNOUNCE_FOODMEMORY")
-		end
-	end
-	if item.components.repairable and not item.components.repairable.noannounce and item.components.repairable:NeedsRepairs() then
-		AddAnnouncement("ANNOUNCE_CANFIX")
-	end
-
-	return content
-end
-
-function GetDescriptionCode(inst, item, modifier, strtype, params)
-	local character = GetSpeechCharacter(inst)
-	local itemname = item.nameoverride or item.components.inspectable.nameoverride or item.prefab or nil
-	itemname = itemname ~= nil and string.upper(itemname) or nil
-	if modifier then
-		if type(modifier) == "table" then
-			for i, v in ipairs(modifier) do
-				modifier[i] = string.upper(v)
-			end
-		else
-			modifier = string.upper(modifier)
-		end
-	end
-
-	local specialcharacter = type(inst) == "table" and ((inst:HasTag("mime") and "mime") or (inst:HasTag("playerghost") and "ghost")) or character
-
-	if GetSpecialCharacterString(specialcharacter) then
-		return
-	end
-
-	local content = GetDescriptionCodes(character, inst, item, itemname, modifier)
-	if #content == 0 then
-		content = GetDescriptionCodes("GENERIC", inst, item, itemname, modifier)
-	end
-
-	return #content > 0 and EncodeStrCode({
-		strtype = strtype,
-		content = content,
-		params = params,
-	}) or nil
-end
-local get_description = GetDescription
-function GetDescription(inst, item, modifier, ...)
-	return GetDescriptionCode(inst, item, modifier) or get_description(inst, item, modifier, ...)
-end
-
-function GetActionFailStringCode(inst, action, reason, strtype, params)
-	local character = type(inst) == "string" and inst or (inst ~= nil and inst.prefab or nil)
-
-	character = character ~= nil and string.upper(character) or nil
-
-	local specialcharacter = type(inst) == "table" and ((inst:HasTag("mime") and "mime") or (inst:HasTag("playerghost") and "ghost")) or character
-
-	if GetSpecialCharacterString(specialcharacter) then
-		return
-	end
-
-	if action then
-		action = string.upper(action)
-	end
-	if reason then
-		if type(reason) == "table" then
-			for i, v in ipairs(reason) do
-				reason[i] = string.upper(v)
-			end
-		else
-			reason = string.upper(reason)
-		end
-	end
-	local character_speech = character and STRINGS.CHARACTERS[character]
-	local str = character_speech
-			and (getcharacterstring("CHARACTERS." .. character .. ".ACTIONFAIL", character_speech.ACTIONFAIL, action, reason) or getcharacterstring(
-				"CHARACTERS." .. character .. ".ACTIONFAIL",
-				character_speech.ACTIONFAIL,
-				"GENERIC",
-				reason
-			) or (character_speech.ACTIONFAIL_GENERIC and "CHARACTERS." .. character .. ".ACTIONFAIL_GENERIC"))
-		or getcharacterstring("CHARACTERS.GENERIC.ACTIONFAIL", STRINGS.CHARACTERS.GENERIC.ACTIONFAIL, action, reason)
-		or getcharacterstring("CHARACTERS.GENERIC.ACTIONFAIL", STRINGS.CHARACTERS.GENERIC.ACTIONFAIL, "GENERIC", reason)
-		or "CHARACTERS.GENERIC.ACTIONFAIL_GENERIC"
-
-	local ret = {
-		strtype = strtype,
-		content = str,
-		params = params,
+local function AddLabel(inst, field, event)
+	return {
+		key = net_string(inst.GUID, field .. ".key", event),
+		template = net_string(inst.GUID, field .. ".template", event),
 	}
-	return EncodeStrCode(ret)
-end
-local get_action_fail_string = GetActionFailString
-GetActionFailString = function(inst, action, reason, ...)
-	return GetActionFailStringCode(inst, action, reason) or get_action_fail_string(inst, action, reason, ...)
 end
 
-local function vanilla_subfmt(s, tab)
-	return (s:gsub("(%b{})", function(w)
-		return tab[w:sub(2, -2)] or w
-	end))
+local function SetLabel(label, key, template)
+	label.key:set(key or "")
+	label.template:set(template or "")
 end
 
-function subfmt(s, tab)
-	local str = STRCODE_SUBFMT[s]
-	if str then
-		local ret = {
-			strtype = "subfmt",
-			content = str,
-			params = tab,
-		}
-		return EncodeStrCode(ret)
-	end
-	return vanilla_subfmt(s, tab)
+local function ReadLabel(label)
+	return DisplayName(label.key:value(), label.template:value())
 end
 
-local function get_string_from_field(str)
-	local val = STRINGS
-	for v in str:gmatch("[^%.]+") do
-		local modifier = tonumber(v) or v
-		val = val[modifier]
-		if val == nil then
-			return
-		end
+-- Vanilla components/named.lua:DoSetName (765779): generated names and loaded names both pass through the replica
+local NamedReplica = require("components/named_replica")
+local SetName = NamedReplica.SetName
+function NamedReplica:SetName(name, author)
+	if TheWorld.ismastersim then
+		SetLabel(self.fixed_label, NameForReplica(self.inst, name, author))
 	end
-	return val
+	return SetName(self, name, author)
 end
 
-function ResolveStrCode(message)
-	if type(message) ~= "string" then
-		return
+local function OnNameDirty(inst)
+	local name = ReadLabel(inst.replica.named.fixed_label)
+	if name then
+		inst.name = name
 	end
-	local data = json.decode(message)
-	if not data then
-		return
-	end
-
-	local res = ""
-	if type(data.content) == "table" then
-		for _, str in ipairs(data.content) do
-			if str:find("^%$") then
-				res = res .. str:sub(2, -1)
-			else
-				local val = get_string_from_field(str)
-				if val then
-					res = res .. val
-				end
-			end
-		end
-	else
-		res = get_string_from_field(data.content)
-	end
-
-	if data.params then
-		for k, v in pairs(data.params) do
-			if IsStrCode(v) then
-				data.params[k] = get_string_from_field(SubStrCode(v))
-			end
-		end
-	else
-		data.params = {}
-	end
-
-	if data.strtype == "format" then
-		res = string.format(res, unpack(data.params))
-	elseif data.strtype == "subfmt" then
-		res = vanilla_subfmt(res, data.params)
-	end
-	return res
-end
-
-local Talker = require("components/talker")
-
-local enable_say_parse = true
-local TalkerSay = Talker.Say
-function Talker:Say(script, time, noanim, ...)
-	if self.str_code_speaker == nil then
-		if IsStrCode(script) then
-			script = ResolveStrCode(SubStrCode(script))
-		end
-		return TalkerSay(self, script, time, noanim, ...)
-	end
-
-	-- Vanilla components/talker.lua:Talker:Say (763928): sgparam is the tenth parameter
-	local sgparam = select(7, ...)
-	if enable_say_parse then
-		if IsStrCode(script) then
-			self:SpeakStrCode(SubStrCode(script), time, noanim, sgparam)
-			return
-		elseif TheWorld.ismastersim then
-			local strcode = STRCODE_TALKER[script]
-			if strcode then
-				self:SpeakStrCode(json.encode({ content = strcode }), time, noanim, sgparam)
-				return
-			end
-		end
-	end
-	return TalkerSay(self, script, time, noanim, ...)
-end
-
-local function OnSpeakerDirty(inst, sgparam)
-	local self = inst.components.talker
-
-	local strcode = self.str_code_speaker.strcode:value()
-	if #strcode > 0 then
-		local str = ResolveStrCode(strcode)
-
-		if str ~= nil then
-			local time = self.str_code_speaker.strtime:value()
-			local forcetext = self.str_code_speaker.forcetext:value()
-			enable_say_parse = false
-			self:Say(str, time > 0 and time or nil, forcetext, forcetext, true, nil, nil, nil, nil, sgparam)
-			enable_say_parse = true
-			return
-		end
-	end
-
-	self:ShutUp()
-end
-
-function Talker:MakeStringCodeSpeaker()
-	if self.str_code_speaker == nil then
-		self.str_code_speaker = {
-			strcode = net_string(self.inst.GUID, "talker.str_code_speaker.strcode", "speakerdirty"),
-			strtime = net_tinybyte(self.inst.GUID, "talker.str_code_speaker.strtime"),
-			forcetext = net_bool(self.inst.GUID, "talker.str_code_speaker.forcetext"),
-		}
-		if not TheWorld.ismastersim then
-			self.inst:ListenForEvent("speakerdirty", OnSpeakerDirty)
-		end
-	end
-end
-
-local function OnCancelSpeaker(inst, self)
-	self.str_code_speaker.task = nil
-	self.str_code_speaker.strcode:set_local("")
-end
-
-function Talker:SpeakStrCode(strcode, time, forcetext, sgparam)
-	if self.str_code_speaker ~= nil and TheWorld.ismastersim then
-		-- Vanilla prefabs/wagdrone_laserwire.lua:SetBeam (763928): sets a different value with set_local first to force a dirty send
-		self.str_code_speaker.strcode:set_local("")
-		self.str_code_speaker.strcode:set(strcode)
-		self.str_code_speaker.strtime:set(time or 0)
-		self.str_code_speaker.forcetext:set(forcetext == true)
-		if self.str_code_speaker.task ~= nil then
-			self.str_code_speaker.task:Cancel()
-		end
-		self.str_code_speaker.task = self.inst:DoTaskInTime(1, OnCancelSpeaker, self)
-		-- Vanilla components/talker.lua:sayfn (763928): passes sgparam to the ontalk event, which only server stategraphs read
-		OnSpeakerDirty(self.inst, sgparam)
-	end
-end
-
-local OnRemoveFromEntity = Talker.OnRemoveFromEntity
-function Talker:OnRemoveFromEntity(...)
-	self.inst:RemoveEventCallback("speakerdirty", OnSpeakerDirty)
-	return OnRemoveFromEntity(self, ...)
-end
-
-AddPlayerPostInit(function(inst)
-	local talker = inst.components.talker
-	if talker then
-		talker:MakeStringCodeSpeaker()
-	end
-end)
-
-local ChatHistoryOnSay = ChatHistory.OnSay
-function ChatHistory:OnSay(guid, userid, netid, name, prefab, message, ...)
-	if IsStrCode(message) then
-		message = ResolveStrCode(SubStrCode(message))
-	end
-	return ChatHistoryOnSay(self, guid, userid, netid, name, prefab, message, ...)
-end
-
-local networking_announcement = Networking_Announcement
-function Networking_Announcement(message, ...)
-	if IsStrCode(message) then
-		message = ResolveStrCode(SubStrCode(message))
-	end
-	return networking_announcement(message, ...)
-end
-
-local announce = NetworkProxy.Announce
-function NetworkProxy:Announce(message, ...)
-	local strcode = STRCODE_ANNOUNCE[message]
-	if strcode then
-		message = EncodeStrCode({ content = strcode })
-	end
-	return announce(self, message, ...)
 end
 
 AddClassPostConstruct("components/named_replica", function(self, inst)
-	local function OnNameDirty(inst)
-		local name = inst.replica.named._name:value()
-		inst.name = name ~= "" and (IsStrCode(name) and ResolveStrCode(SubStrCode(name)) or name) or STRINGS.NAMES[string.upper(inst.prefab)]
-	end
-
+	self.fixed_label = AddLabel(inst, "fixed.name", "namedirty")
 	if not TheWorld.ismastersim then
 		inst:ListenForEvent("namedirty", OnNameDirty)
 	end
 end)
 
-local Named = require("components/named")
-local named_set_name = Named.SetName
-function Named:SetName(name, ...)
-	named_set_name(self, name, ...)
-	if IsStrCode(name) then
-		self.inst.name = ResolveStrCode(SubStrCode(name))
-	end
-end
-
-function Named:PickNewName()
-	if self.possiblenames ~= nil and #self.possiblenames > 0 then
-		local num = math.random(#self.possiblenames)
-		local name = self.possiblenames[num]
-		local ret
-		if STRCODE_POSSIBLENAMES[self.inst.prefab] then
-			local message = STRCODE_POSSIBLENAMES[self.inst.prefab][name]
-			message = type(message) == "table" and message[math.random(#message)] or "NAMES.NONE"
-			ret = {
-				content = {
-					message,
-				},
-			}
+local function DrawingName(src, image, name)
+	if src.name_author_netid then
+		return
+	elseif src.drawnameoverride == STRINGS.NAMES.DECOR_PICTUREFRAME_DRAWING then
+		return "NAMES.DECOR_PICTUREFRAME_DRAWING"
+	elseif src:HasTag("spicedfood") then
+		return NameKey(src.food_basename), src.components.edible.spice .. "_FOOD"
+	elseif src.replica.named then
+		local label = src.replica.named.fixed_label
+		if ReadLabel(label) == name then
+			return label.key:value(), label.template:value()
 		end
-		self.name = self.possiblenames[num]
-		self.inst.name = self.nameformat ~= nil and string.format(self.nameformat, self.name) or self.name
-		self.inst.name_author_netid = self.name_author_netid
-		self.inst.replica.named:SetName(ret and EncodeStrCode(ret) or self.name, self.inst.name_author_netid or "")
+	end
+	local key = NameKey(src.nameoverride or src.prefab)
+	if key and Lookup(key) == name then
+		return key
+	end
+	local imagekey = NameKey(image)
+	if imagekey and Lookup(imagekey) == name then
+		return imagekey
 	end
 end
 
-modimport("main/asscleaner/special_description_code")
+local function CopyDrawing(from, to)
+	local label = from.fixed_drawing
+	SetLabel(to.fixed_drawing, label.key:value(), label.template:value())
+end
+
+local function DrawingPostInit(inst)
+	inst.fixed_drawing = AddLabel(inst, "fixed.drawing")
+	local displaynamefn = inst.displaynamefn
+	inst.displaynamefn = function(inst)
+		local item = ReadLabel(inst.fixed_drawing)
+		if item then
+			local template = inst.prefab == "decor_pictureframe" and STRINGS.NAMES.DECOR_PICTUREFRAME_DRAWN or STRINGS.NAMES.MINISIGN_DRAWN
+			return subfmt(template, { item = item })
+		end
+		return displaynamefn(inst)
+	end
+	if not TheWorld.ismastersim then
+		return
+	end
+
+	local drawable = inst.components.drawable
+	local ondrawn = drawable.ondrawnfn
+	drawable:SetOnDrawnFn(function(inst, image, src, ...)
+		ondrawn(inst, image, src, ...)
+		if src then
+			SetLabel(inst.fixed_drawing, DrawingName(src, image, inst._imagename:value()))
+		elseif not image then
+			SetLabel(inst.fixed_drawing)
+		end
+	end)
+
+	local save, load = inst.OnSave, inst.OnLoad
+	inst.OnSave = function(inst, data, ...)
+		local refs = save(inst, data, ...)
+		local label = inst.fixed_drawing
+		if label.key:value() ~= "" then
+			data.fixed_drawing = { key = label.key:value(), template = label.template:value() }
+		elseif inst.components.drawable:GetImage() then
+			data.fixed_drawing = false
+			data.imagename = inst._imagename:value()
+		end
+		return refs
+	end
+	inst.OnLoad = function(inst, data, ...)
+		if data and data.drawable then
+			SetLabel(inst.fixed_drawing, RestoreDrawing(data))
+		end
+		return load(inst, data, ...)
+	end
+
+	if inst.prefab == "minisign" then
+		-- Vanilla prefabs/minisign.lua:dig_up (765779): the sign drops minisign_drawn before copying the image
+		inst:ListenForEvent("loot_prefab_spawned", function(inst, data)
+			if data.loot.prefab == "minisign_drawn" then
+				CopyDrawing(inst, data.loot)
+			end
+		end)
+	elseif inst.prefab == "minisign_drawn" then
+		-- Vanilla prefabs/minisign.lua:ondeploy (765779): spawns a sign synchronously and removes the drawn item
+		local deployable = inst.components.deployable
+		local ondeploy = deployable.ondeploy
+		deployable.ondeploy = function(inst, ...)
+			local function OnSpawn(_, sign)
+				if sign.prefab == "minisign" then
+					inst:RemoveEventCallback("entity_spawned", OnSpawn, TheWorld)
+					CopyDrawing(inst, sign)
+				end
+			end
+			inst:ListenForEvent("entity_spawned", OnSpawn, TheWorld)
+			return ondeploy(inst, ...)
+		end
+	end
+end
+
+for _, prefab in ipairs({ "minisign", "minisign_drawn", "decor_pictureframe" }) do
+	AddPrefabPostInit(prefab, DrawingPostInit)
+end
+
+local text_mt = {}
+function text_mt.__concat(left, right)
+	return setmetatable({ left, right }, text_mt)
+end
+
+local function Key(path)
+	return setmetatable({ key = path }, text_mt)
+end
+
+local function Format(template, ...)
+	return setmetatable({ fmt = template, args = { ... } }, text_mt)
+end
+
+local function Substitute(template, args)
+	return setmetatable({ sub = template, args = args }, text_mt)
+end
+
+local function Render(text)
+	if type(text) ~= "table" then
+		return text
+	elseif text.key then
+		return Lookup(text.key)
+	elseif text.choices then
+		local message = Lookup(text.choices[1])
+		for i = 2, #text.choices do
+			if Lookup(text.choices[i]) ~= message then
+				return
+			end
+		end
+		return message
+	elseif text.args then
+		local template = Render(text.fmt or text.sub)
+		if not template then
+			return
+		end
+		local args = {}
+		for key, value in pairs(text.args) do
+			args[key] = Render(value)
+			if args[key] == nil then
+				return
+			end
+		end
+		if text.fmt then
+			return string.format(template, unpack(args))
+		end
+		return subfmt(template, args)
+	end
+	local left, right = Render(text[1]), Render(text[2])
+	if left and right then
+		return left .. right
+	end
+end
+
+local function ReadMessage(payload)
+	local data = json.decode(payload)
+	local ok, message = pcall(Render, data.text)
+	return ok and message or data.fallback, data
+end
+
+-- Vanilla networking.lua:Networking_Talk (765779): calls Say without rebroadcasting, but discards noanim and force
+AddClientModRPCHandler(namespace, "Speech", function(inst, payload)
+	if inst and inst.components.talker and not TheWorld.ismastersim then
+		local message, data = ReadMessage(payload)
+		inst.components.talker:Say(message, data.duration, data.noanim, data.force, true, nil, data.context)
+	end
+end)
+
+local function ShowAnnouncement(payload)
+	local message, data = ReadMessage(payload)
+	Networking_Announcement(message, data.colour, data.category)
+end
+
+AddClientModRPCHandler(namespace, "Announcement", function(payload)
+	if not TheWorld.ismastersim then
+		ShowAnnouncement(payload)
+	end
+end)
+
+local function AnnounceHere(payload)
+	if not TheNet:IsDedicated() then
+		ShowAnnouncement(payload)
+	end
+	SendModRPCToClient(GetClientModRPC(namespace, "Announcement"), nil, payload)
+end
+
+AddShardModRPCHandler(namespace, "Announcement", function(shard, payload)
+	if tostring(shard) ~= TheShard:GetShardId() then
+		AnnounceHere(payload)
+	end
+end)
+
+if not TheNet:GetIsServer() then
+	return
+end
+
+-- Vanilla components/unwrappable.lua:Unwrappable:OnLoad (765779): previews, saves and unwrapping reuse the same item records
+local Unwrappable = require("components/unwrappable")
+local UnwrappableLoad = Unwrappable.OnLoad
+function Unwrappable:OnLoad(data, ...)
+	for _, item in ipairs(data.items or {}) do
+		if item.data then
+			RestoreName(item.prefab, item.data.named)
+			if item.data.drawable then
+				RestoreDrawing(item.data)
+			end
+		end
+	end
+	return UnwrappableLoad(self, data, ...)
+end
+
+local function Announce(text, message, colour, category)
+	local payload = json.encode({ text = text, fallback = message, colour = colour, category = category })
+	AnnounceHere(payload)
+	SendModRPCToShard(GetShardModRPC(namespace, "Announcement"), nil, payload)
+end
+
+local function KeyTree(strings, prefix)
+	local function field(_, key)
+		local value = strings[key]
+		if type(value) == "table" then
+			return KeyTree(value, prefix .. key .. ".")
+		elseif type(value) == "string" then
+			return Key(prefix .. key)
+		end
+		return value
+	end
+	local tree = {}
+	for i = 1, #strings do
+		tree[i] = field(nil, i)
+	end
+	return setmetatable(tree, { __index = field, source = strings })
+end
+
+-- Vanilla stringutil.lua:getcharacterstring (765779): distinguishes single lines from tables of choices by type
+local function TextType(value)
+	return getmetatable(value) == text_mt and "string" or type(value)
+end
+
+-- Vanilla stringutil.lua:GetDescription_AddSpecialCases (765779): appends the selected lines with table.concat
+local function Join(lines, separator)
+	local text = lines[1]
+	for i = 2, #lines do
+		text = text .. separator .. lines[i]
+	end
+	return text
+end
+
+local speech = setmetatable({
+	STRINGS = KeyTree(STRINGS, ""),
+	type = TextType,
+	table = setmetatable({ concat = Join }, { __index = table }),
+}, { __index = _G })
+setfenv(loadfile("scripts/stringutil.lua"), speech)()
+speech.GetSpecialCharacterString = GetSpecialCharacterString
+speech.subfmt = Substitute
+speech.string = setmetatable({ format = Format }, { __index = string })
+
+local function Speakable(inst, text, ...)
+	if getmetatable(text) == text_mt then
+		local message = Render(text)
+		local talker = type(inst) == "table" and inst.components.talker
+		if talker and message then
+			local tick = GetTick()
+			if talker.fixed_tick ~= tick then
+				talker.fixed_tick = tick
+				talker.fixed_lines = {}
+			end
+			talker.fixed_lines[message] = text
+		end
+		return message, ...
+	end
+	local mt = type(text) == "table" and getmetatable(text)
+	return mt and mt.source or text, ...
+end
+
+function GetString(inst, ...)
+	return Speakable(inst, speech.GetString(inst, ...))
+end
+
+function GetDescription(inst, ...)
+	return Speakable(inst, speech.GetDescription(inst, ...))
+end
+
+function GetActionFailString(inst, ...)
+	return Speakable(inst, speech.GetActionFailString(inst, ...))
+end
+
+local function Inspect(fn)
+	setfenv(fn, speech)
+	return function(inst, viewer, ...)
+		return Speakable(viewer, fn(inst, viewer, ...))
+	end
+end
+
+GetPlayerDeathDescription = Inspect(GetPlayerDeathDescription)
+
+local function InspectPostInit(inst)
+	local inspectable = inst.components.inspectable
+	if inspectable then
+		if inspectable.getspecialdescription then
+			inspectable.getspecialdescription = Inspect(inspectable.getspecialdescription)
+		elseif inspectable.descriptionfn then
+			inspectable.descriptionfn = Inspect(inspectable.descriptionfn)
+		end
+	end
+end
+
+for _, prefab in ipairs({
+	"singingshell_octave3",
+	"singingshell_octave4",
+	"singingshell_octave5",
+	"trophyscale_fish",
+	"trophyscale_oversizedveggies",
+	"yotc_carrat_race_finish",
+	"cookingrecipecard",
+	"farm_plant_randomseed",
+	"mermwatchtower",
+	"wortox_decoy",
+	"wx78_backupbody",
+	"archive_rune_statue",
+	"atrium_overgrowth",
+	"nightmaregrowth",
+	"vault_rune",
+}) do
+	AddPrefabPostInit(prefab, InspectPostInit)
+end
+
+-- Vanilla prefabs/player_common.lua:TryCharStrings (765779): player inspections fall back to DESCRIBE.PLAYER before trying another character
+local function DescribePlayer(character, target, modifier)
+	local strings = speech.STRINGS.CHARACTERS[character]
+	if strings then
+		local function Line(topic)
+			return topic and (TextType(topic) == "string" and topic or topic[modifier] or topic.GENERIC)
+		end
+		return Line(strings.DESCRIBE[target]) or Line(strings.DESCRIBE.PLAYER)
+	end
+end
+
+local function PlayerDescription(inst, viewer)
+	local target = string.upper(inst.prefab)
+	local status = inst.components.inspectable:GetStatus(viewer) or "GENERIC"
+	local template = DescribePlayer(string.upper(viewer.prefab), target, status) or DescribePlayer("GENERIC", target, status)
+	return Speakable(viewer, Format(template, inst:GetDisplayName()))
+end
+
+-- Vanilla prefabs/player_common_extensions.lua:OnRespawnFromGhost (765779): rezsource may be an item name or the name of the player who helped
+local function RememberReviver(inst, data)
+	local source = data and data.source
+	if source and not source:HasTag("reviver") and not source:HasTag("player") then
+		inst.fixed_reviver = NameKey(source.nameoverride or source.prefab)
+	elseif data and data.user then
+		inst.fixed_reviver = false
+	else
+		inst.fixed_reviver = "NAMES.SHENANIGANS"
+	end
+end
+
+AddPlayerPostInit(function(inst)
+	if inst.components.inspectable then
+		inst.components.inspectable.getspecialdescription = PlayerDescription
+	end
+	inst:ListenForEvent("respawnfromghost", RememberReviver)
+	inst:ListenForEvent("respawnfromcorpse", RememberReviver)
+end)
+
+local function MatchTemplate(template, message)
+	local value = Render(template)
+	if not value then
+		return
+	end
+	local first, last, arg = value:find("{([%w_]+)}")
+	if not first then
+		first, last = value:find("%s", 1, true)
+	end
+	if first and (first > 1 or last < #value) then
+		local before, after = value:sub(1, first - 1), value:sub(last + 1)
+		if #message >= #before + #after and message:sub(1, #before) == before and message:sub(#message - #after + 1) == after then
+			local param = message:sub(first, #message - #after)
+			return arg and Substitute(template, { [arg] = param }) or Format(template, param)
+		end
+	end
+end
+
+local lines, templates = {}, {}
+local function IndexLines(strings, path)
+	if type(strings) == "table" then
+		for key, value in pairs(strings) do
+			IndexLines(value, path .. "." .. key)
+		end
+	elseif type(strings) == "string" and strings ~= "" then
+		lines[strings] = lines[strings] or {}
+		table.insert(lines[strings], path)
+		if strings:find("{weight}", 1, true) or strings:find("%s", 1, true) then
+			templates[#templates + 1] = Key(path)
+		end
+	end
+end
+
+AddSimPostInit(function()
+	local groups = {
+		ANNOUNCE = true,
+		CARNIVAL = true,
+		COZY = true,
+		EPITAPHS = true,
+		HECKLERS = true,
+		HERMITCRAB = true,
+		MESSAGEBOTTLE = true,
+		MONKEY = true,
+		RABBIT = true,
+		SONGS = true,
+		STAGEACTOR = true,
+		STORYTELLER = true,
+		WAGSTAFF = true,
+		YOTB = true,
+	}
+	for key, strings in pairs(STRINGS) do
+		if groups[key:match("^[^_]+")] or key:find("_TALK", 1, true) or key == "TEMP_BETA_MSG" then
+			IndexLines(strings, key)
+		end
+	end
+end)
+
+local function Dialogue(inst, paths)
+	if #paths == 1 then
+		return Key(paths[1])
+	end
+	local prefix = string.upper(inst.prefab) .. "_"
+	local matches = {}
+	for _, path in ipairs(paths) do
+		if path:sub(1, #prefix) == prefix then
+			table.insert(matches, path)
+		end
+	end
+	return { choices = #matches > 0 and matches or paths }
+end
+
+-- Vanilla components/talker.lua:Talker:Say (765779): starts a thread for accepted scripts, which can contain several lines
+local Talker = require("components/talker")
+local Say = Talker.Say
+function Talker:Say(script, time, noanim, force, ...)
+	local previous = self.task
+	local pending = self.fixed_lines
+	local result = Say(self, script, time, noanim, force, ...)
+	if self.task and self.task ~= previous then
+		self.task.fixed_lines = pending
+		self.task.fixed_noanim = noanim
+		self.task.fixed_force = force
+		self.fixed_tick = nil
+	end
+	return result
+end
+
+local function SpokenText(talker, message)
+	local pending = talker.task and talker.task.fixed_lines or talker.fixed_lines
+	if pending then
+		if pending[message] then
+			return pending[message]
+		end
+		for _, template in pairs(pending) do
+			local formatted = MatchTemplate(template, message)
+			if formatted then
+				return formatted
+			end
+		end
+	end
+	if lines[message] then
+		return Dialogue(talker.inst, lines[message])
+	end
+	for _, template in ipairs(templates) do
+		local formatted = MatchTemplate(template, message)
+		if formatted then
+			return formatted
+		end
+	end
+end
+
+-- Vanilla components/talker.lua:sayfn (765779): only broadcasts accepted lines, after choosing their duration and before the local word filter
+local NetTalker = NetworkProxy.Talker
+function NetworkProxy:Talker(message, entity, duration, context, author)
+	if not author and (not context or context == TEXT_FILTER_CTX_GAME or context == TEXT_FILTER_CTX_UNKNOWN) then
+		local inst = Ents[entity:GetGUID()]
+		local talker = inst and inst.components.talker
+		local text = talker and SpokenText(talker, message)
+		if text then
+			local task = talker.task
+			local payload = json.encode({
+				text = text,
+				fallback = message,
+				duration = duration,
+				context = context,
+				noanim = task and task.fixed_noanim,
+				force = task and task.fixed_force,
+			})
+			SendModRPCToClient(GetClientModRPC(namespace, "Speech"), nil, inst, payload)
+			return
+		end
+	end
+	return NetTalker(self, message, entity, duration, context, author)
+end
+
+require("widgets/eventannouncer")
+local Death = setfenv(GetNewDeathAnnouncementString, speech)
+local Resurrection = setfenv(GetNewRezAnnouncementString, speech)
+
+local function PrepareAnnouncement(inst, text)
+	if getmetatable(text) ~= text_mt then
+		return text
+	end
+	local message = Render(text)
+	inst.fixed_announcement = { text = text, message = message }
+	return message
+end
+
+function GetNewDeathAnnouncementString(inst, ...)
+	return PrepareAnnouncement(inst, Death(inst, ...))
+end
+
+function GetNewRezAnnouncementString(inst, source)
+	if not inst or not source then
+		return ""
+	end
+	local key = inst.fixed_reviver
+	inst.fixed_reviver = nil
+	if key == nil and source == STRINGS.NAMES.CHARLIE then
+		key = "NAMES.CHARLIE"
+	end
+	local reviver = key and (Lookup(key) == source and Key(key) or MatchTemplate(Key(key .. "_NAMED"), source))
+	return PrepareAnnouncement(inst, Resurrection(inst, reviver or source))
+end
+
+local function PlayerAnnouncement(original, category)
+	return function(self, message, entity, ...)
+		local inst = Ents[entity:GetGUID()]
+		local pending = inst and inst.fixed_announcement
+		if pending and pending.message == message then
+			inst.fixed_announcement = nil
+			return Announce(pending.text, message, inst.playercolour, category)
+		end
+		return original(self, message, entity, ...)
+	end
+end
+
+NetworkProxy.AnnounceDeath = PlayerAnnouncement(NetworkProxy.AnnounceDeath, "death")
+NetworkProxy.AnnounceResurrect = PlayerAnnouncement(NetworkProxy.AnnounceResurrect, "resurrect")
+
+local announcements = {
+	"EYEOFTERROR_CANCEL",
+	"EYEOFTERROR_COMING",
+	"TWINS_COMING",
+	"EYEOFTERROR_TARGET",
+	"TWINS_TARGET",
+	"UI.HUD.RETROFITTING_ANNOUNCEMENT",
+	"UI.HUD.RETROFITTING_ANNOUNCEMENT_NOW",
+	"UI.HUD.REPORT_RESULT_ANNOUCEMENT",
+}
+local NetAnnounce = NetworkProxy.Announce
+function NetworkProxy:Announce(message, ...)
+	if select("#", ...) == 0 then
+		for _, path in ipairs(announcements) do
+			local text = Lookup(path) == message and Key(path) or MatchTemplate(Key(path), message)
+			if text then
+				return Announce(text, message)
+			end
+		end
+	end
+	return NetAnnounce(self, message, ...)
+end

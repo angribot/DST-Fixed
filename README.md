@@ -18,7 +18,7 @@ Modules follow the categories in `modinfo.lua`. Show Bundle is enabled by defaul
 - **Static Sit Emote** — Always use the sitting animation for `/sit`.
 - **Scratch Emote**
 - **Disable Ghost Hounded** — Exclude ghost players from the player count when hound attacks start.
-- **Enhanced Localized Description** — Make most inspection text follow the client's language. Experimental.
+- **Enhanced Localized Description** — Show inspections, action failures, and some dialogue, announcements, and generated names in each client's language.
 - **Wortox the Time Traveler**
 - **Magic Hat for Everyone** — Allow all players to use the Magician's Top Hat.
 - **FTK Memes** — Replace some dialogue with For the King lines.

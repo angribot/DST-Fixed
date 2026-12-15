@@ -44,10 +44,6 @@ AddSimPostInit(function()
 		STRINGS.CHARACTERS.GENERIC.ANNOUNCE_STILLALIVE = STILL_ALIVE_EN
 		STRINGS.NAMES.BOOK_WETNESS = "Great Water Tome"
 	end
-	if rawget(_G, "STRCODE_TALKER") then
-		STRCODE_TALKER[STRINGS.UI.NOTIFICATION.LEFTGAME] = "UI.NOTIFICATION.LEFTGAME"
-		STRCODE_TALKER[STRINGS.CHARACTERS.GENERIC.ANNOUNCE_STILLALIVE] = "CHARACTERS.GENERIC.ANNOUNCE_STILLALIVE"
-	end
 end)
 
 local function announce_still_alive(inst, force)
@@ -75,7 +71,7 @@ AddPrefabPostInit("klaus", function(inst)
 	if not TheWorld.ismastersim then
 		local Say = inst.components.talker.Say
 		inst.components.talker.Say = function(self, script, time, noanim, force, ...)
-			-- Vanilla networking.lua:Networking_Talk (763928): drops force, and the text arrives in the server's language
+			-- Vanilla networking.lua:Networking_Talk (765779): drops force when forwarding speech to the client
 			if script == STILL_ALIVE_EN or script == STILL_ALIVE_ZH then
 				force = true
 			end
