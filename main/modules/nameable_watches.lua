@@ -3,6 +3,7 @@ local AddComponentAction = AddComponentAction
 local AddPrefabPostInit = AddPrefabPostInit
 local AddStategraphState = AddStategraphState
 local AddStategraphActionHandler = AddStategraphActionHandler
+local localize_description = GetModConfigData("LOCALIZEDESC")
 GLOBAL.setfenv(1, GLOBAL)
 
 local UpvalueUtil = require("upvalueutil")
@@ -221,6 +222,9 @@ end
 
 local function WatchPostInit(inst)
 	inst.watch_record_name = net_string(inst.GUID, "watch_record_name")
+	if localize_description then
+		inst.drawnameoverride = STRINGS.NAMES[string.upper(inst.prefab)]
+	end
 
 	local displaynamefn = inst.displaynamefn
 	inst.displaynamefn = function(inst, ...)
@@ -280,10 +284,6 @@ local function WatchPostInit(inst)
 			return on_load(inst, data, ...)
 		end
 	end
-
-	inst:DoTaskInTime(0, function(inst)
-		inst.drawnameoverride = rawget(_G, "EncodeStrCode") and EncodeStrCode({ content = "NAMES." .. string.upper(inst.prefab) })
-	end)
 end
 
 for k in pairs(SUPPORTED_WATCHES) do

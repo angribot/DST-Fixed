@@ -116,8 +116,8 @@ configuration_options = {
 		name = "LOCALIZEDESC",
 		label = zheng("检查文本跟随客户端语言", "Enhanced Localized Description"),
 		hover = zheng(
-			"大部分检查文本将跟随客户端语言\n测试性功能，谨慎使用",
-			"Make most descriptions follow client language.\n Testing func. Use at your own risk."
+			"检查文本、动作失败提示和部分对话、公告、名称随客户端语言显示",
+			"Localize inspections, action failures, and some dialogue, announcements, and names."
 		),
 		options = boolean,
 		default = false,
