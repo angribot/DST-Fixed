@@ -141,7 +141,7 @@ A shot from a weapon such as the Gloomerang or a staff deals no damage if the we
 
 ### Brightshade Staff's Last Hit
 
-The Brightshade Staff spends durability when its projectile hits, so the hit that uses the last charge breaks the staff and removes its weapon while the projectile is still bouncing on to the next target. That bounce then attacks with a staff that is no longer a weapon, which can crash the server. `fix_staff_lunarplant.lua` spends durability when the staff fires, and keeps a broken staff a weapon so shots already in flight still land.
+The Brightshade Staff spends durability when its projectile hits, so the hit that uses the last charge breaks the staff and removes its weapon while the projectile is still bouncing on to the next target. Later bounces can fail or crash the server. `fix_staff_lunarplant.lua` spends durability once at launch, while the staff is still equipped. On the last charge it waits for the projectile to appear before unequipping the staff and keeps the weapon component so the remaining bounces can land.
 
 ### Dummy Targets
 
