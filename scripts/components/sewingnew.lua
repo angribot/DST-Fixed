@@ -41,10 +41,10 @@ function Sewingnew:DoSewing(target, doer)
 	local repair_value = self:GetValue(target.prefab)
 	local needconsume = true
 	if target.components.perishable then
+		local wasempty = target.components.perishable:GetPercent() <= 0
 		if self.inst.prefab == target.prefab then
 			local freshrate = self.inst.components.perishable:GetPercent()
 			target.components.perishable:ReducePercent(-1 * freshrate)
-			self.inst:Remove()
 			needconsume = false
 		elseif self.inst.components.perishable and self.inst.components.perishable:IsFresh() then
 			target.components.perishable:ReducePercent(-1 * repair_value)
@@ -55,14 +55,19 @@ function Sewingnew:DoSewing(target, doer)
 		else
 			target.components.perishable:ReducePercent(-1 * repair_value)
 		end
-		if needconsume then
-			if self.inst.components.finiteuses then
-				self.inst.components.finiteuses:Use(1)
-			elseif self.inst.components.stackable then
-				self.inst.components.stackable:Get(1):Remove()
-			else
-				self.inst:Remove()
-			end
+		-- Vanilla prefabs/hats.lua:fns.iceskater_onperish (768513): keeps a Frosted Fin Cap at 0% broken until repairable.onrepaired runs
+		local repairable = target.components.repairable
+		if wasempty and repairable and repairable.onrepaired and target.components.perishable:GetPercent() > 0 then
+			repairable.onrepaired(target, doer, self.inst)
+		end
+		if not needconsume then
+			self.inst:Remove()
+		elseif self.inst.components.finiteuses then
+			self.inst.components.finiteuses:Use(1)
+		elseif self.inst.components.stackable then
+			self.inst.components.stackable:Get(1):Remove()
+		else
+			self.inst:Remove()
 		end
 
 		if self.onsewn then
