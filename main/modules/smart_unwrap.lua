@@ -57,7 +57,10 @@ function Unwrappable:Unwrap(doer, nodelay, ...)
 		end
 
 		local owner_pos = position_owner ~= owner and pos or owner:GetPosition()
-		removed_from_inv = self.inst.components.inventoryitem:RemoveFromOwner(true) ~= nil
+		-- Vanilla prefabs/wintersfeaststocking.lua:OnUnwrapped (768513): empties the Stocking without removing it, so it can stay in its slot
+		if not self.inst:HasTag("winter_stocking") then
+			removed_from_inv = self.inst.components.inventoryitem:RemoveFromOwner(true) ~= nil
+		end
 
 		local creator = self.origin and TheWorld.meta.session_identifier ~= self.origin and { sessionid = self.origin } or nil
 		for i, v in ipairs(self.itemdata) do
