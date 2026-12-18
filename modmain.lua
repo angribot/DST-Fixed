@@ -86,6 +86,7 @@ local asscleaner = {
 	"fix_staff_lunarplant",
 	"fix_king_cane_fx",
 	"fix_mound_bats",
+	"fix_bat_boss_wander",
 	"fix_worm_boss_tail",
 	"fix_atrium_keystone_hand",
 	"fix_trap_fumarole_cell",
