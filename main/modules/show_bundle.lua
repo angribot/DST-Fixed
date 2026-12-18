@@ -26,6 +26,10 @@ SB.supported_items = {
 	},
 	cookpackage = {},
 	cookgift = {},
+	-- Vanilla prefabs/wintersfeaststocking.lua:UpdateStocking (768513): only a full Stocking can be unwrapped, which tags it unwrappable
+	wintersfeaststocking = function(inst)
+		return inst:HasTag("unwrappable") and {} or nil
+	end,
 }
 
 SB.inventory_holders = {
