@@ -534,6 +534,7 @@ for _, prefab in ipairs({
 	"singingshell_octave3",
 	"singingshell_octave4",
 	"singingshell_octave5",
+	"singingshell_wintersfeastbug",
 	"trophyscale_fish",
 	"trophyscale_oversizedveggies",
 	"yotc_carrat_race_finish",
