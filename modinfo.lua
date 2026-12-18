@@ -6,7 +6,7 @@ local function zheng(zh, en)
 	return LOC[locale] or en
 end
 
-version = "2.32.3"
+version = "2.32.4"
 name = zheng("纯净辅助", "Too Strong Fixed")
 author = zheng("鸭子乐园", "Ducklantis")
 
@@ -16,19 +16,29 @@ local new_modules = {
 
 changelog = zheng(
 	[[
-- 【检查文本跟随客户端语言】修复小木牌名称显示异常
-- 【检查文本跟随客户端语言】支持更多对话和公告
+- 【检查文本跟随客户端语言】支持翅铃
+- 【装备耐久合并】可以修复损坏的霜鳍帽
+- 【装备耐久合并】耗尽的装备不再能拿来合并
+- 【拆包裹进物品栏】拆开长袜后长袜留在原位
+- 【显示包裹内容】支持长袜
 
 近期更新：
+- 【检查文本跟随客户端语言】修复小木牌名称显示异常
+- 【检查文本跟随客户端语言】支持更多对话和公告
 - 修复亮茄魔杖偶尔无法免除耐久消耗的问题
 - 【强化启迪之冠】月亮碎片消耗计入全部攻击倍率
 - 新模块【圣殿直通车】
 ]],
 	[[
-- Enhanced Localized Description fixes incorrect names on Mini Signs
-- Enhanced Localized Description supports more dialogue and announcements
+- Enhanced Localized Description supports the Wingding
+- Combinable Equipment restores a broken Frosted Fin Cap
+- Combinable Equipment no longer uses depleted equipment
+- Inventory Unwrap leaves the Stocking in place
+- Show Bundle supports the Stocking
 
 Recent Changes:
+- Enhanced Localized Description fixes incorrect names on Mini Signs
+- Enhanced Localized Description supports more dialogue and announcements
 - Fix the Brightshade Staff sometimes spending durability on free uses
 - Enhanced Enlightened Crown counts every damage multiplier in Moon Shard use
 - New module: Sanctum Express
