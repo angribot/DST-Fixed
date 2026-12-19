@@ -92,11 +92,7 @@ local function TeleportToKeyRoom(doer, orb)
 		return
 	end
 
-	if virtualroomset:GetCurrentRoomName() == KEY_ROOM then
-		vaultroom_defs.internal.DoOnArriveTeleporters_HACK(virtualroomset, x, z)
-	else
-		virtualroomset:TryTeleportSequenceImmediatelyWithNoPlayers({ targetroomname = KEY_ROOM, x = x, z = z })
-	end
+	virtualroomset:TryTeleportSequenceImmediatelyWithNoPlayers({ targetroomname = KEY_ROOM, x = x, z = z })
 	orb:Remove()
 
 	local entities = GetToOrFromVaultTeleportTargetsFor(doer)
@@ -106,6 +102,8 @@ local function TeleportToKeyRoom(doer, orb)
 		end
 	end
 	virtualroomset:TeleportEntities(entities, x, 0, z)
+	-- Vanilla prefabs/vault_teleporter.lua:OnStartChanneling (768736): teleports the entities before DoOnArriveTeleporters_HACK plays the arrival sound
+	vaultroom_defs.internal.DoOnArriveTeleporters_HACK(virtualroomset, x, z)
 end
 
 local VAULT_EXPRESS = Action({ rmb = true })
@@ -114,6 +112,7 @@ VAULT_EXPRESS.str = STRINGS.ACTIONS.VAULTORBTELEPORT_MAP
 VAULT_EXPRESS.fn = function(act)
 	local orb = act.invobject
 	if GetKeyRoomArrival() then
+		act.doer.SoundEmitter:PlaySound("rifts6/vault_portal/teleport_fx")
 		act.doer:PushEventImmediate("vault_teleport", {
 			state = "vault_teleport",
 			onplayerready = function(doer)
