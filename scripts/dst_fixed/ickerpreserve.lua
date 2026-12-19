@@ -141,7 +141,7 @@ function M.Install(inst)
 	end)
 	inst:ListenForEvent("ondeconstructstructure", function(owner)
 		if upgradeable.numupgrades > 0 then
-			-- Vanilla prefabs/staff_common.lua:destroystructure (763928): calls TakeItem before pushing ondeconstructstructure
+			-- Vanilla prefabs/staff_common.lua:destroystructure (768736): calls TakeItem before pushing ondeconstructstructure
 			Destroy(owner, true)
 		end
 	end)

@@ -135,10 +135,6 @@ If jumping off a Plank with Abandon Ship is interrupted, for example when armor 
 
 Digging up a grave during Hallowed Nights can release bats. When no land lies near the grave, vanilla has no position for them and the server crashes with `attempt to index local 'pos' (a nil value)`. `fix_mound_bats.lua` releases them at the grave instead.
 
-### Wandering Hound Batilisks
-
-Since game build 768513, a Hound Batilisk that wanders around its home crashes the caves with `attempt to perform arithmetic on local 'dist' (a nil value)`, because vanilla gives it a home but no distance to keep from it. `fix_bat_boss_wander.lua` keeps it within 40 units of home, the limit Batilisks use.
-
 ### Weapons Moved Into a Backpack Mid-Shot
 
 A shot from a weapon such as the Gloomerang or a staff deals no damage if the weapon is moved into a backpack while the shot is still in flight, and a Gloomerang's shot then vanishes instead of flying back. `fix_projectile_container_owner.lua` credits the hit to whoever carries the backpack.
