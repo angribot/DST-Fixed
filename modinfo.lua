@@ -6,7 +6,7 @@ local function zheng(zh, en)
 	return LOC[locale] or en
 end
 
-version = "2.32.7"
+version = "2.32.8"
 name = zheng("纯净辅助", "Too Strong Fixed")
 author = zheng("鸭子乐园", "Ducklantis")
 
@@ -16,9 +16,10 @@ local new_modules = {
 
 changelog = zheng(
 	[[
-- 【圣殿直通车】修复传送缺少音效
+- 【异世界召唤魔法】支持国王魔杖
 
 近期更新：
+- 【圣殿直通车】修复传送缺少音效
 - 移除已由官方修复的猎犬蝙蝠游荡崩溃修复
 - 修复猎犬蝙蝠游荡时洞穴崩溃的问题
 - 【检查文本跟随客户端语言】支持翅铃
@@ -33,9 +34,10 @@ changelog = zheng(
 - 新模块【圣殿直通车】
 ]],
 	[[
-- Sanctum Express fixes missing teleport sounds
+- Isekai Summon Magic supports the King's Staff
 
 Recent Changes:
+- Sanctum Express fixes missing teleport sounds
 - Remove the Hound Batilisk wander crash fix now that the game fixes it
 - Fix the caves crashing when a Hound Batilisk wanders
 - Enhanced Localized Description supports the Wingding
