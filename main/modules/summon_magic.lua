@@ -1,5 +1,4 @@
 local AddComponentAction = AddComponentAction
-local AddPrefabPostInit = AddPrefabPostInit
 local AddShardModRPCHandler = AddShardModRPCHandler
 GLOBAL.setfenv(1, GLOBAL)
 
@@ -7,6 +6,7 @@ local RPC_NAMESPACE = "summon_magic"
 local CAN_SUMMON_HAND_ITEMS = {
 	["cane"] = true,
 	["orangestaff"] = true,
+	["king_cane"] = true,
 }
 
 AddShardModRPCHandler(RPC_NAMESPACE, "Summon", function(shardid, summoner_id, x, z)
@@ -38,8 +38,12 @@ AddShardModRPCHandler(RPC_NAMESPACE, "Feedback", function(shardid, summoner_id, 
 	end
 end)
 
+local function IsSummonStaff(inst)
+	return inst.prefab == "telestaff" or inst.prefab == "king_cane" and inst._gem:value() == "purplegem"
+end
+
 AddComponentAction("EQUIPPED", "spellcaster", function(inst, doer, target, actions, right)
-	if right and inst.prefab == "telestaff" and not TheWorld:HasTag("cave") and target:HasTag("telebase") then
+	if right and IsSummonStaff(inst) and not inst:HasTag("nomagiccast") and not TheWorld:HasTag("cave") and target:HasTag("telebase") then
 		table.insert(actions, ACTIONS.CASTSPELL)
 	end
 end)
@@ -60,13 +64,15 @@ local function GetFirstShardID()
 	end
 end
 
-AddPrefabPostInit("telestaff", function(inst)
-	if not TheWorld.ismastersim then
-		return
-	end
+-- Vanilla prefabs/king_cane.lua:SetGem (768736): calls fns.purple again on every gem change
+local stafffns = require("prefabs/staff_common").fns
+local purple = stafffns.purple
+stafffns.purple = function(inst, ...)
+	purple(inst, ...)
 
-	local can_cast_fn = inst.components.spellcaster.can_cast_fn
-	inst.components.spellcaster:SetCanCastFn(function(doer, target, ...)
+	local spellcaster = inst.components.spellcaster
+	local can_cast_fn = spellcaster.can_cast_fn
+	spellcaster:SetCanCastFn(function(doer, target, ...)
 		if can_summon_to(doer, target) and GetFirstShardID() then
 			return true
 		elseif can_cast_fn then
@@ -74,18 +80,26 @@ AddPrefabPostInit("telestaff", function(inst)
 		end
 	end)
 
-	local spell = inst.components.spellcaster.spell
-	inst.components.spellcaster:SetSpellFn(function(inst, target, ...)
+	local spell = spellcaster.spell
+	spellcaster:SetSpellFn(function(staff, target, pos, caster, ...)
 		local worldid = GetFirstShardID()
-		local caster = inst.components.inventoryitem.owner
 		if worldid and can_summon_to(caster, target) then
 			local x, _, z = target.Transform:GetWorldPosition()
 			SendModRPCToShard(SHARD_MOD_RPC[RPC_NAMESPACE]["Summon"], worldid, caster.userid, x, z)
 
-			TheWorld:PushEvent("ms_sendlightningstrike", Vector3(x, 0, z))
-			TheWorld:PushEvent("ms_deltamoisture", TUNING.TELESTAFF_MOISTURE)
-
-			inst.components.finiteuses:Use(1)
+			-- Vanilla prefabs/staff_common.lua:teleport_start (768736): discharges a corrupted King's Staff, else spends a use
+			if staff.components.rechargeable and staff.dodischarge then
+				staff.components.rechargeable:Discharge(TUNING.KING_CANE_PURPLE_COOLDOWN)
+			elseif staff.components.finiteuses then
+				staff.components.finiteuses:Use(1)
+			end
+			-- Vanilla prefabs/staff_common.lua:teleport_start (768736): notlightningteleport swaps lightning and rain for a portal fx
+			if staff.notlightningteleport then
+				SpawnPrefab("atrium_portal_fx").Transform:SetPosition(x, 0, z)
+			else
+				TheWorld:PushEvent("ms_sendlightningstrike", Vector3(x, 0, z))
+				TheWorld:PushEvent("ms_deltamoisture", TUNING.TELESTAFF_MOISTURE)
+			end
 
 			if caster.components.sanity then
 				caster.components.sanity:SetPercent(0)
@@ -96,6 +110,6 @@ AddPrefabPostInit("telestaff", function(inst)
 			end
 			return
 		end
-		return spell(inst, target, ...)
+		return spell(staff, target, pos, caster, ...)
 	end)
-end)
+end

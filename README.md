@@ -70,7 +70,7 @@ Modules follow the categories in `modinfo.lua`. Show Bundle is enabled by defaul
 - **Seeds Disappear on Perished** — Make ordinary Seeds disappear when spoiled instead of producing Rot.
 - **No Picking Evil Flowers** — Require digging to remove Evil Flowers.
 - **No Ocean Tree Strike Drops** — Stop planted ocean trees from dropping Cut Grass and Twigs when struck by lightning.
-- **Isekai Summon Magic** — [Video reference](https://www.bilibili.com/video/BV1bo4y1S736).
+- **Isekai Summon Magic** — On the surface, cast a Telelocator Staff or a King's Staff with a Purple Gem on a fully socketed Telelocator Focus to summon the first player in the caves holding a Walking Cane, The Lazy Explorer, or a King's Staff. A Focus socketed with Portation Orb Fragments keeps them. [Video reference](https://www.bilibili.com/video/BV1bo4y1S736).
 - **Mourning Glory into Dug Grave** — Restore dug graves with Mourning Glory.
 - **Enhanced Eyeturrets** — Make Eyeturrets target bats.
 - **Gather Moon Dial's Glass** — Move glass dropped by Moon Dials at the end of the storm event to the Celestial Portal.
