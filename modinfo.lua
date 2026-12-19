@@ -6,7 +6,7 @@ local function zheng(zh, en)
 	return LOC[locale] or en
 end
 
-version = "2.32.5"
+version = "2.32.6"
 name = zheng("纯净辅助", "Too Strong Fixed")
 author = zheng("鸭子乐园", "Ducklantis")
 
@@ -16,9 +16,10 @@ local new_modules = {
 
 changelog = zheng(
 	[[
-- 修复猎犬蝙蝠游荡时洞穴崩溃的问题
+- 移除已由官方修复的猎犬蝙蝠游荡崩溃修复
 
 近期更新：
+- 修复猎犬蝙蝠游荡时洞穴崩溃的问题
 - 【检查文本跟随客户端语言】支持翅铃
 - 【装备耐久合并】可以修复损坏的霜鳍帽
 - 【装备耐久合并】耗尽的装备不再能拿来合并
@@ -31,9 +32,10 @@ changelog = zheng(
 - 新模块【圣殿直通车】
 ]],
 	[[
-- Fix the caves crashing when a Hound Batilisk wanders
+- Remove the Hound Batilisk wander crash fix now that the game fixes it
 
 Recent Changes:
+- Fix the caves crashing when a Hound Batilisk wanders
 - Enhanced Localized Description supports the Wingding
 - Combinable Equipment restores a broken Frosted Fin Cap
 - Combinable Equipment no longer uses depleted equipment
