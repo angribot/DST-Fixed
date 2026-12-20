@@ -73,7 +73,7 @@ function Unwrappable:Unwrap(doer, nodelay, ...)
 				end
 				item:SetPersistData(v.data)
 				if item.components.inventoryitem then
-					if item.prefab == "giftsurprise" then
+					if item.prefab == "giftsurprise" or item.prefab == "giftsurprisenojiggle" then
 						item.components.inventoryitem:OnDropped(true, 0.5)
 					elseif not (grandowner_container and grandowner_container:GiveItem(item, nil, owner_pos, false)) then
 						doer_container:GiveItem(item, nil, owner_pos)
