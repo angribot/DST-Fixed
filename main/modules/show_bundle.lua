@@ -1,5 +1,7 @@
 table.insert(Assets, Asset("ANIM", "anim/ui_showbundle.zip"))
 table.insert(Assets, Asset("ANIM", "anim/ui_showbundle_3x2.zip"))
+table.insert(Assets, Asset("ANIM", "anim/ui_showbundle_2x3.zip"))
+table.insert(Assets, Asset("ANIM", "anim/ui_showbundle_2x4.zip"))
 
 local modname = modname
 local modimport = modimport
@@ -10,9 +12,14 @@ SB = {}
 
 modimport("main/showbundle_widgetcreation.lua")
 
+local function multirow_widget(inst)
+	local count = inst.showbundle_itemdata and table.maxn(inst.showbundle_itemdata) or 0
+	return count > 6 and { prefab = "showbundle_2x4" } or count > 4 and { prefab = "showbundle_2x3" } or {}
+end
+
 SB.supported_items = {
-	bundle = {},
-	gift = {},
+	bundle = multirow_widget,
+	gift = multirow_widget,
 	redpouch = {},
 	redpouch_yotp = {},
 	redpouch_yotc = {},
@@ -111,22 +118,28 @@ local function make_itemdata(items)
 	return itemdata
 end
 
+local nugget_prefabs = {
+	goldnugget = true,
+	lucky_goldnugget = true,
+}
+
 local function handle_redpouch_data(target, data)
 	if not (target and string.find(target.prefab, "redpouch")) then
 		return
 	end
+	local nugget_prefab
 	local nugget_count = 0
 	for _, v in pairs(data) do
-		if v.prefab == "lucky_goldnugget" then
-			nugget_count = nugget_count + (v.stack or 1)
-		else
+		if not nugget_prefabs[v.prefab] or nugget_prefab and v.prefab ~= nugget_prefab then
 			return
 		end
+		nugget_prefab = v.prefab
+		nugget_count = nugget_count + (v.stack or 1)
 	end
 	return nugget_count ~= 0 and {
 		{
-			prefab = "lucky_goldnugget",
-			image = "lucky_goldnugget.tex",
+			prefab = nugget_prefab,
+			image = nugget_prefab .. ".tex",
 			stack = nugget_count,
 		},
 	}
