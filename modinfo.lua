@@ -6,7 +6,7 @@ local function zheng(zh, en)
 	return LOC[locale] or en
 end
 
-version = "2.32.9"
+version = "2.32.10"
 name = zheng("纯净辅助", "Too Strong Fixed")
 author = zheng("鸭子乐园", "Ducklantis")
 
@@ -16,9 +16,13 @@ local new_modules = {
 
 changelog = zheng(
 	[[
-- 【拆包裹进物品栏】修复拆冬季盛宴蜡烛的礼物后物品栏残留隐形物品
+- 修复假人卸下霜鳍帽时服务器崩溃
+- 【显示包裹内容】不再显示藏有生物的礼物的内容
+- 【显示包裹内容】礼物和捆绑物资最多显示 8 格内容
+- 【显示包裹内容】红包里的金块合并为一格
 
 近期更新：
+- 【拆包裹进物品栏】修复拆冬季盛宴蜡烛的礼物后物品栏残留隐形物品
 - 【异世界召唤魔法】支持国王魔杖
 - 【圣殿直通车】修复传送缺少音效
 - 移除已由官方修复的猎犬蝙蝠游荡崩溃修复
@@ -35,9 +39,13 @@ changelog = zheng(
 - 新模块【圣殿直通车】
 ]],
 	[[
-- Inventory Unwrap fixes hidden items left over from Winter's Feast Candle gifts
+- Fix the server crashing when a Mannequin takes off a Frosted Fin Cap
+- Show Bundle no longer reveals the contents of gifts hiding a creature
+- Show Bundle shows up to 8 items in Gifts and Bundled Supplies
+- Show Bundle merges Gold Nuggets in Red Pouches into one slot
 
 Recent Changes:
+- Inventory Unwrap fixes hidden items left over from Winter's Feast Candle gifts
 - Isekai Summon Magic supports the King's Staff
 - Sanctum Express fixes missing teleport sounds
 - Remove the Hound Batilisk wander crash fix now that the game fixes it
