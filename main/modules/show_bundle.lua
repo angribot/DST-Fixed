@@ -194,6 +194,10 @@ end
 
 local function draw_tipbox(data, target)
 	if SB.tipbox then
+		if data.hidden then
+			SB.tipbox:Hide()
+			return
+		end
 		local widget_settings = FunctionOrValue(SB.supported_items[target.prefab], target) or {}
 		SB.tipbox:WidgetSetup(widget_settings)
 		SB.tipbox:SetData(data)
@@ -321,14 +325,32 @@ AddClientModRPCHandler(modname, "ShowBundleCallback", function(target, data)
 	end
 end)
 
+-- Vanilla prefabs/giftsurprise.lua:OnUnwrapped (768736): the creature these placeholders carry, a Hound in vanilla gifts, spawns when their gift is unwrapped
+local surprise_prefabs = {
+	giftsurprise = true,
+	giftsurprisenojiggle = true,
+}
+
+local function hides_surprise(unwrappable_itemdata)
+	for _, v in ipairs(unwrappable_itemdata) do
+		if surprise_prefabs[v.prefab] then
+			return true
+		end
+	end
+	return false
+end
+
 AddModRPCHandler(modname, "ShowBundle", function(player, target)
 	if not checkentity(target) then
 		print(string.format("Invalid %s RPC from (%s) %s", "ShowBundle", player.userid or "", player.name or ""))
 		return
 	end
 	local itemdata = {}
-	local showbundle_itemdata = target.components.unwrappable and target.components.unwrappable.itemdata and target.components.unwrappable.itemdata.showbundle_itemdata
-	if showbundle_itemdata then
+	local unwrappable_itemdata = target.components.unwrappable and target.components.unwrappable.itemdata
+	local showbundle_itemdata = unwrappable_itemdata and unwrappable_itemdata.showbundle_itemdata
+	if unwrappable_itemdata and hides_surprise(unwrappable_itemdata) then
+		itemdata = { hidden = true }
+	elseif showbundle_itemdata then
 		itemdata = showbundle_itemdata
 	elseif target.components.container then
 		itemdata = make_itemdata(target.components.container.slots)
