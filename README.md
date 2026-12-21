@@ -143,6 +143,10 @@ A shot from a weapon such as the Gloomerang or a staff deals no damage if the we
 
 The Brightshade Staff spends durability when its projectile hits, so the hit that uses the last charge breaks the staff and removes its weapon while the projectile is still bouncing on to the next target. Later bounces can fail or crash the server. `fix_staff_lunarplant.lua` spends durability once at launch, while the staff is still equipped. On the last charge it waits for the projectile to appear before unequipping the staff and keeps the weapon component so the remaining bounces can land.
 
+### Frosted Fin Cap on a Mannequin
+
+A Frosted Fin Cap or Elf Cap put on a Mannequin without a player wearing it first since the world loaded crashes the server with `assertion failed!` in `entityscript.lua` when it comes off, for example when a player swaps equipment with the Mannequin. A cap that a Mannequin wears when the world loads always crashes this way. `fix_iceskaterhat_mannequin.lua` skips removing skating callbacks the cap never added.
+
 ### Dummy Targets
 
 The Dummy Target and its lunar and shadow versions have no names, die to a single hit of 1,000 damage or more, and show only the latest hit, so hits landing in the same frame replace each other. `dummytarget_dps.lua` names them, keeps them alive, and shows the last hit, the total for that frame, and the damage over the last second.

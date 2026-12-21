@@ -92,6 +92,7 @@ local asscleaner = {
 	"query_optimization",
 	"fix_chesterlight_save",
 	"fix_projectile_container_owner",
+	"fix_iceskaterhat_mannequin",
 }
 
 for _, v in ipairs(asscleaner) do
