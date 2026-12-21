@@ -325,7 +325,7 @@ AddClientModRPCHandler(modname, "ShowBundleCallback", function(target, data)
 	end
 end)
 
--- Vanilla prefabs/giftsurprise.lua:OnUnwrapped (768736): the creature these placeholders carry, a Hound in vanilla gifts, spawns when their gift is unwrapped
+-- Vanilla prefabs/giftsurprise.lua:OnUnwrapped (768736): a placeholder turns into the creature it carries once its gift is unwrapped
 local surprise_prefabs = {
 	giftsurprise = true,
 	giftsurprisenojiggle = true,
