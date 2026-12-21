@@ -8,7 +8,7 @@ Modules follow the categories in `modinfo.lua`. Show Bundle is enabled by defaul
 
 ### Default On
 
-- **Show Bundle** — Show bundle and gift contents on mouse hover, except gifts hiding a Hound.
+- **Show Bundle** — Show bundle and gift contents on mouse hover, except gifts hiding a creature.
 
 ### Player
 
