@@ -1,7 +1,8 @@
 table.insert(PrefabFiles, "winter_light_builder")
 
 local RecipeUtil = require("utils/recipe2util")
-local AddRecipe = RecipeUtil.AddRecipe
+local AddRecipe2 = AddRecipe2
+local RemoveRecipeFromFilter = RemoveRecipeFromFilter
 local SortBefore = RecipeUtil.SortBefore
 GLOBAL.setfenv(1, GLOBAL)
 
@@ -10,5 +11,6 @@ STRINGS.RECIPE_DESC.WINTER_LIGHT_BUILDER = STRINGS.CHARACTERS.GENERIC.DESCRIBE.W
 
 local image = table.concat({ "winter_ornament_light", math.random(1, 8), ".tex" })
 local atlas = GetInventoryItemAtlas(image)
-AddRecipe("winter_light_builder", { Ingredient("fireflies", 3) }, TECH.SCIENCE_TWO, { nomods = true, atlas = atlas, image = image }, { "LIGHT", "REFINE" })
+AddRecipe2("winter_light_builder", { Ingredient("fireflies", 3) }, TECH.SCIENCE_TWO, { atlas = atlas, image = image }, { "LIGHT", "REFINE" })
+RemoveRecipeFromFilter("winter_light_builder", "MODS")
 SortBefore("winter_light_builder", "mushroom_light", "LIGHT")
