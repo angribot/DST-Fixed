@@ -102,10 +102,6 @@ These options remain listed for compatibility, but their values are no longer re
 
 The King's Staff's client-side effect can rebuild before the staff itself after moving between the surface and the caves. Vanilla then crashes with `attempt to index local 'owner' (a nil value)` and leaves the gem and corruption effects stuck until the staff is re-equipped. `fix_king_cane_fx.lua` waits for the staff instead of failing.
 
-### Great Depths Worm After Loading
-
-A full-length Great Depths Worm saved while digging to a new spot crashes the caves with `attempt to index field 'dirt_start' (a nil value)` when its head next emerges. `fix_worm_boss_tail.lua` skips the tail dirt that loading already removed.
-
 ### Shadow Arms Piling Up at the Ancient Gateway
 
 When a player disconnects or changes shards inside the Ancient Gateway's arena, the gateway keeps acting as if they were still there. If a Keystone lies nearby, it then spawns a hand every second while no one is around, and each hand leaves its shadow arm behind. Thousands of arms pile up until the server restarts, and lag the server for whoever next approaches. `fix_atrium_keystone_hand.lua` makes the gateway forget players who leave this way and removes any arm whose hand is already gone.
@@ -142,10 +138,6 @@ A shot from a weapon such as the Gloomerang or a staff deals no damage if the we
 ### Brightshade Staff's Last Hit
 
 The Brightshade Staff spends durability when its projectile hits, so the hit that uses the last charge breaks the staff and removes its weapon while the projectile is still bouncing on to the next target. Later bounces can fail or crash the server. `fix_staff_lunarplant.lua` spends durability once at launch, while the staff is still equipped. On the last charge it waits for the projectile to appear before unequipping the staff and keeps the weapon component so the remaining bounces can land.
-
-### Frosted Fin Cap on a Mannequin
-
-A Frosted Fin Cap or Elf Cap put on a Mannequin without a player wearing it first since the world loaded crashes the server with `assertion failed!` in `entityscript.lua` when it comes off, for example when a player swaps equipment with the Mannequin. A cap that a Mannequin wears when the world loads always crashes this way. `fix_iceskaterhat_mannequin.lua` skips removing skating callbacks the cap never added.
 
 ### Dummy Targets
 

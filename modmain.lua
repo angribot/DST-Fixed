@@ -86,13 +86,11 @@ local asscleaner = {
 	"fix_staff_lunarplant",
 	"fix_king_cane_fx",
 	"fix_mound_bats",
-	"fix_worm_boss_tail",
 	"fix_atrium_keystone_hand",
 	"fix_trap_fumarole_cell",
 	"query_optimization",
 	"fix_chesterlight_save",
 	"fix_projectile_container_owner",
-	"fix_iceskaterhat_mannequin",
 }
 
 for _, v in ipairs(asscleaner) do
