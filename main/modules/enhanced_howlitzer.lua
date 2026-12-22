@@ -27,9 +27,6 @@ AddPrefabPostInit("moonglass", function(inst)
 end)
 
 local function auto_refill(inst, prev_item_prefab)
-	if not inst.components.container:IsEmpty() then
-		return
-	end
 	local owner = inst.components.inventoryitem.owner
 	local inv = owner.components.inventory
 	local container = inst.components.container
@@ -46,9 +43,7 @@ end
 local function on_upgrade(inst, doer, upgraded_from_item)
 	local numupgrades = inst.components.upgradeable.numupgrades
 	if numupgrades == 1 then
-		if inst.components.container then
-			inst.components.container:EnableInfiniteStackSize(true)
-		end
+		inst.components.container:EnableInfiniteStackSize(true)
 		if upgraded_from_item then
 			local x, y, z = inst.Transform:GetWorldPosition()
 			local fx = SpawnPrefab("chestupgrade_stacksize_fx")
@@ -62,16 +57,14 @@ local function on_upgrade(inst, doer, upgraded_from_item)
 end
 
 local function ondeconstructstructure(inst, caster)
-	if inst.components.upgradeable ~= nil and inst.components.upgradeable.numupgrades > 0 then
-		if inst.components.lootdropper ~= nil then
-			inst.components.lootdropper:SpawnLootPrefab("alterguardianhatshard")
-		end
+	if inst.components.upgradeable.numupgrades > 0 then
+		inst.components.lootdropper:SpawnLootPrefab("alterguardianhatshard")
 	end
 	inst.components.container:DropEverything()
 end
 
 local function on_load(inst, data)
-	if inst.components.upgradeable ~= nil and inst.components.upgradeable.numupgrades > 0 then
+	if inst.components.upgradeable.numupgrades > 0 then
 		on_upgrade(inst)
 	end
 end
@@ -100,24 +93,21 @@ AddPrefabPostInit("houndstooth_blowpipe", function(inst)
 	local OnAmmoLoaded = inst.OnAmmoLoaded
 	inst.OnAmmoLoaded = function(inst, data)
 		OnAmmoLoaded(inst, data)
-		local weapon = inst.components.weapon
-		if weapon and data and data.item and data.item.prefab == "moonglass" then
-			weapon:SetProjectile("moonglass_blow_proj")
+		if data and data.item and data.item.prefab == "moonglass" then
+			inst.components.weapon:SetProjectile("moonglass_blow_proj")
 		end
 	end
 	inst:ListenForEvent("itemget", inst.OnAmmoLoaded)
 
 	local OnProjectileLaunched = inst.components.weapon.onprojectilelaunched
 	inst.components.weapon:SetOnProjectileLaunched(function(_inst, attacker, target)
-		if _inst.components.container ~= nil then
-			local ammo_stack = _inst.components.container:GetItemInSlot(1)
-			local item_prefab = ammo_stack and ammo_stack.prefab
+		local ammo_stack = _inst.components.container:GetItemInSlot(1)
+		local item_prefab = ammo_stack and ammo_stack.prefab
 
-			OnProjectileLaunched(_inst, attacker, target)
+		OnProjectileLaunched(_inst, attacker, target)
 
-			if _inst.components.container:IsEmpty() and item_prefab ~= nil then
-				auto_refill(_inst, item_prefab)
-			end
+		if _inst.components.container:IsEmpty() and item_prefab ~= nil then
+			auto_refill(_inst, item_prefab)
 		end
 	end)
 
@@ -129,7 +119,5 @@ AddPrefabPostInit("houndstooth_proj", function(inst)
 		return
 	end
 
-	if inst.components.projectile then
-		inst.components.projectile:SetHoming(true)
-	end
+	inst.components.projectile:SetHoming(true)
 end)

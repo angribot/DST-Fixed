@@ -72,9 +72,7 @@ local function dummytarget_fix(inst)
 	health:SetMinHealth(1)
 	health:StartRegen(9999 + 10, 0.1)
 
-	if inst.components.health then
-		inst:ListenForEvent("healthdelta", OnHealthDelta)
-	end
+	inst:ListenForEvent("healthdelta", OnHealthDelta)
 end
 
 local DUMMYTARGETS = {

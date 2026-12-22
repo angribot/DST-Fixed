@@ -11,13 +11,9 @@ local function PatchStorageRobotSearch()
 	local StorageRobotCommon = require("prefabs/storage_robot_common")
 	local FindItemToPickupAndStore = StorageRobotCommon.FindItemToPickupAndStore
 	local FindContainerWithItem = StorageRobotCommon.FindContainerWithItem
-	-- Vanilla prefabs/storage_robot_common.lua:FindContainerWithItem (763928): reads these from exports Klei marks as not guaranteed to stay
 	local CONTAINER_MUST_TAGS = StorageRobotCommon.CONTAINER_MUST_TAGS
 	local CONTAINER_CANT_TAGS = StorageRobotCommon.CONTAINER_CANT_TAGS
 	local ALLOWED_CONTAINER_TYPES = StorageRobotCommon.ALLOWED_CONTAINER_TYPES
-	if CONTAINER_MUST_TAGS == nil or CONTAINER_CANT_TAGS == nil or ALLOWED_CONTAINER_TYPES == nil then
-		return
-	end
 
 	local call_lookups = nil
 

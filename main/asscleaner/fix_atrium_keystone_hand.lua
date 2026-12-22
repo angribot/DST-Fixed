@@ -11,11 +11,7 @@ AddPrefabPostInit("atrium_gate", function(inst)
 	end
 
 	local playerprox = inst.components.playerprox
-	local onnear = playerprox ~= nil and playerprox.onnear or nil
-	local onfar = playerprox ~= nil and playerprox.onfar or nil
-	if onnear == nil or onfar == nil then
-		return
-	end
+	local onnear, onfar = playerprox.onnear, playerprox.onfar
 
 	local function OnPlayerRemoved(player)
 		-- Vanilla prefabs/atrium_gate.lua:OnPlayerFar (763928): indexes inst.players, which is nil once the last player has left
@@ -42,10 +38,6 @@ AddPrefabPostInit("charlie_hand_keystone", function(inst)
 	end
 
 	local SpawnShadowArm = inst.SpawnShadowArm
-	if SpawnShadowArm == nil then
-		return
-	end
-
 	inst.SpawnShadowArm = function(inst, ...)
 		local arm = SpawnShadowArm(inst, ...)
 		if inst:IsValid() then

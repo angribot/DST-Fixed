@@ -77,7 +77,7 @@ AddPrefabPostInit("mound", function(inst)
 		return
 	end
 
-	inst.on_workable_finish = inst.components.workable and inst.components.workable.onfinish
+	inst.on_workable_finish = inst.components.workable.onfinish
 
 	inst.StartHonored = StartHonored
 	inst.StopHonored = StopHonored
@@ -87,24 +87,18 @@ AddPrefabPostInit("mound", function(inst)
 		if inst.is_honored then
 			return
 		end
-		if getstatus then
-			return getstatus(inst, ...)
-		end
+		return getstatus(inst, ...)
 	end
 
 	local on_save = inst.OnSave
 	inst.OnSave = function(inst, data, ...)
 		data.is_honored = inst.is_honored or nil
-		if on_save then
-			return on_save(inst, data, ...)
-		end
+		return on_save(inst, data, ...)
 	end
 
 	local on_load = inst.OnLoad
 	inst.OnLoad = function(inst, data, ...)
-		if on_load then
-			on_load(inst, data, ...)
-		end
+		on_load(inst, data, ...)
 		if data and data.is_honored then
 			inst:StartHonored()
 		end

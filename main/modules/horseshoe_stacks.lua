@@ -3,7 +3,5 @@ AddPrefabPostInit("horseshoe", function(inst)
 		return
 	end
 
-	if inst.components.stackable ~= nil then
-		inst.components.stackable.maxsize = TUNING.STACK_SIZE_SMALLITEM
-	end
+	inst.components.stackable.maxsize = TUNING.STACK_SIZE_SMALLITEM
 end)

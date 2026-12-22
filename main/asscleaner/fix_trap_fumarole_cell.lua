@@ -12,10 +12,6 @@ AddPrefabPostInit("trap_fumarole", function(inst)
 	end
 
 	local OnLoad = inst.OnLoad
-	if OnLoad == nil then
-		return
-	end
-
 	inst.OnLoad = function(inst, data, ...)
 		if data ~= nil and data.settrap ~= nil then
 			local x, _, z = inst.Transform:GetWorldPosition()
@@ -34,10 +30,6 @@ local function PatchWormHeadFling(inst)
 	end
 
 	local lootdropper = inst.components.lootdropper
-	if lootdropper == nil then
-		return
-	end
-
 	local FlingItem = lootdropper.FlingItem
 	lootdropper.FlingItem = function(self, loot, ...)
 		if loot ~= nil and loot.prefab == "trap_fumarole" and not loot:IsItem() then

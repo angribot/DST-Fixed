@@ -7,11 +7,7 @@ local RETRY_FRAMES = 60
 
 AddPrefabPostInit("king_cane_fx", function(inst)
 	local highlightchild = inst.components.highlightchild
-	local onchangeownerfn = highlightchild ~= nil and highlightchild.onchangeownerfn or nil
-	if onchangeownerfn == nil then
-		return
-	end
-
+	local onchangeownerfn = highlightchild.onchangeownerfn
 	local owner_changes = 0
 
 	highlightchild.onchangeownerfn = function(inst, owner)
@@ -22,18 +18,13 @@ AddPrefabPostInit("king_cane_fx", function(inst)
 			return
 		end
 
-		local syncowner = highlightchild.syncowner
-		if syncowner == nil then
-			return
-		end
-
 		local owner_change = owner_changes
 		local frames = 0
 		local function retry()
 			if owner_change ~= owner_changes then
 				return
 			end
-			local resolved = syncowner:value()
+			local resolved = highlightchild.syncowner:value()
 			if resolved ~= nil then
 				onchangeownerfn(inst, resolved)
 			elseif frames < RETRY_FRAMES then

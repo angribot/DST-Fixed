@@ -9,17 +9,13 @@ local __dummy = function() end
 local function do_block(inst)
 	inst.no_periodicspawn = true
 
-	if inst.components.periodicspawner then
-		inst.components.periodicspawner:Stop()
-	end
+	inst.components.periodicspawner:Stop()
 
-	if inst.components.lootdropper then
-		local lootsetupfn = inst.components.lootdropper.lootsetupfn or __dummy
-		inst.components.lootdropper:SetLootSetupFn(function(lootdropper, ...)
-			lootdropper:AddChanceLoot(BUNG_PREFAB, 1)
-			return lootsetupfn(lootdropper, ...)
-		end)
-	end
+	local lootsetupfn = inst.components.lootdropper.lootsetupfn or __dummy
+	inst.components.lootdropper:SetLootSetupFn(function(lootdropper, ...)
+		lootdropper:AddChanceLoot(BUNG_PREFAB, 1)
+		return lootsetupfn(lootdropper, ...)
+	end)
 end
 
 local function on_trade(inst, data)

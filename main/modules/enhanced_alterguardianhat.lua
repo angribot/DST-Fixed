@@ -64,22 +64,6 @@ local function alterguardianhat_test_fn(container, item, slot)
 	return item:HasAnyTag(ALTERGUARDIANHAT_ITEMS)
 end
 
-local function onequip(inst, owner, ...)
-	inst.onequip_prefns["dst-fixed"](inst, owner, ...)
-
-	inst:RemoveEventCallback("onhitother", inst.alterguardian_spawngestalt_fn, owner)
-
-	inst.glash_fn = function(_owner, _data)
-		glash_fn(inst, _owner, _data)
-	end
-	inst:ListenForEvent("onhitother", inst.glash_fn, owner)
-end
-
-local function onunequip(inst, owner, ...)
-	inst.onunequip_prefns["dst-fixed"](inst, owner, ...)
-	inst:RemoveEventCallback("onhitother", inst.glash_fn, owner)
-end
-
 local function OnEntityReplicated(inst)
 	if inst.replica.container then
 		inst.replica.container.acceptsstacks = true
@@ -116,14 +100,20 @@ AddPrefabPostInit("alterguardianhat", function(inst)
 	makereadonly(container, "itemtestfn")
 	makereadonly(container, "type")
 
-	inst.onequip_prefns = inst.onequip_prefns or {}
-	inst.onunequip_prefns = inst.onunequip_prefns or {}
-	if inst.components.equippable then
-		inst.onequip_prefns["dst-fixed"] = inst.onequip_prefns["dst-fixed"] or inst.components.equippable.onequipfn
-		inst.onunequip_prefns["dst-fixed"] = inst.onunequip_prefns["dst-fixed"] or inst.components.equippable.onunequipfn
-		inst.components.equippable:SetOnEquip(onequip)
-		inst.components.equippable:SetOnUnequip(onunequip)
+	local equippable = inst.components.equippable
+	local onequip, onunequip = equippable.onequipfn, equippable.onunequipfn
+	local function on_hit_other(owner, data)
+		glash_fn(inst, owner, data)
 	end
+	equippable:SetOnEquip(function(inst, owner, ...)
+		onequip(inst, owner, ...)
+		inst:RemoveEventCallback("onhitother", inst.alterguardian_spawngestalt_fn, owner)
+		inst:ListenForEvent("onhitother", on_hit_other, owner)
+	end)
+	equippable:SetOnUnequip(function(inst, owner, ...)
+		onunequip(inst, owner, ...)
+		inst:RemoveEventCallback("onhitother", on_hit_other, owner)
+	end)
 
 	inst:AddComponent("weapon")
 	inst.components.weapon:SetDamage(34)

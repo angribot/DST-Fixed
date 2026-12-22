@@ -11,12 +11,7 @@ AddPrefabPostInit("mound", function(inst)
 		return
 	end
 
-	local workable = inst.components.workable
-	local onfinish = workable ~= nil and workable.onfinish or nil
-	if onfinish == nil or not debug.getinfo(onfinish, "S").source:match("scripts/prefabs/mound%.lua$") then
-		return
-	end
-
+	local onfinish = inst.components.workable.onfinish
 	local env = getfenv(onfinish)
 	if rawget(env, "FindNearbyLand") == FindLandOrStayOverWater then
 		return

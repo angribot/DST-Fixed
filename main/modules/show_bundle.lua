@@ -189,7 +189,7 @@ local function HasEmptyEntry(showbundle_itemdata)
 	return false
 end
 
-local onload = Unwrappable.OnLoad or function() end
+local onload = Unwrappable.OnLoad
 function Unwrappable:OnLoad(data, ...)
 	local ret = onload(self, data, ...)
 	if self.itemdata then
@@ -214,7 +214,7 @@ local function draw_tipbox(data, target)
 		local widget_settings = FunctionOrValue(SB.supported_items[target.prefab], target) or {}
 		SB.tipbox:WidgetSetup(widget_settings)
 		SB.tipbox:SetData(data)
-		if has_live_contents(target) and (not data or (IsTableEmpty(data) and not widget_settings.show_on_empty)) then
+		if has_live_contents(target) and IsTableEmpty(data) and not widget_settings.show_on_empty then
 			SB.tipbox:Hide()
 		elseif not SB.tipbox.shown then
 			SB.tipbox:Show()
