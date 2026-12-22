@@ -48,6 +48,7 @@ AddComponentAction("SCENE", "pocketwatch", function(inst, doer, actions, right)
 	end
 end)
 
+-- Vanilla stategraphs/SGwilson.lua:DoWortoxPortalTint (768736): copy without allegiance modifiers for pocket watch travel
 local function DoWortoxPortalTint(inst, val)
 	if val > 0 then
 		inst.components.colouradder:PushColour("portaltint", 154 / 255 * val, 23 / 255 * val, 19 / 255 * val, 0)
@@ -60,6 +61,7 @@ local function DoWortoxPortalTint(inst, val)
 end
 
 local states = {
+	-- Vanilla stategraphs/SGwilson.lua:portal_jumpin_pre (768736): copy renamed for the JUMPINWATCH action
 	State({
 		name = "wortox_pocketwatch_jumpin_pre",
 		tags = { "busy" },
@@ -83,6 +85,7 @@ local states = {
 		},
 	}),
 
+	-- Vanilla stategraphs/SGwilson.lua:portal_jumpin (768736): copy using the watch destination and supporting shard migration
 	State({
 		name = "wortox_pocketwatch_jumpin",
 		tags = { "busy", "pausepredict", "nodangle", "nomorph" },
@@ -166,6 +169,7 @@ local states = {
 		end,
 	}),
 
+	-- Vanilla stategraphs/SGwilson.lua:portal_jumpout (768736): copy using the watch coordinates instead of a platform or map destination
 	State({
 		name = "wortox_pocketwatch_jumpout",
 		tags = { "busy", "nopredict", "nomorph", "noattack", "nointerrupt" },
@@ -227,6 +231,7 @@ local states = {
 }
 
 local TIMEOUT = 2
+-- Vanilla stategraphs/SGwilson_client.lua:portal_jumpin_pre (768736): copy using the busy tag instead of matching Soul Hop server states
 local state_client = State({
 	name = "wortox_pocketwatch_jumpin_pre",
 	tags = { "busy" },

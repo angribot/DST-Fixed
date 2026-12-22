@@ -40,7 +40,7 @@ local function Projectile_CreateTailFx(inst)
 	return inst
 end
 
--- Vanilla prefabs/houndstooth_blowpipe.lua:Projectile_UpdateTail (763928): copy
+-- Vanilla prefabs/houndstooth_blowpipe.lua:Projectile_UpdateTail (768736): copy without SetTime since c is always 1 when the tail spawns
 local function Projectile_UpdateTail(inst)
 	local target = inst._target:value()
 
