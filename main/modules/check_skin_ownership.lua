@@ -37,7 +37,10 @@ end
 if TheNet:GetIsServer() then
 	local check_client_ownership = InventoryProxy.CheckClientOwnership
 	function InventoryProxy:CheckClientOwnership(userid, skin_name, ...)
-		return FREE_SKINS[skin_name] or check_client_ownership(self, userid, skin_name, ...)
+		if FREE_SKINS[skin_name] then
+			return true
+		end
+		return check_client_ownership(self, userid, skin_name, ...)
 	end
 
 	local validate_spawn_prefab_request = ValidateSpawnPrefabRequest
@@ -55,9 +58,9 @@ if TheNet:GetIsServer() then
 				end
 			end
 		end
-		local ret = { validate_spawn_prefab_request(...) }
+		local prefab, skin, body, hand, legs, feet = validate_spawn_prefab_request(...)
 		PREFAB_SKINS = REAL_PREFAB_SKINS
-		return unpack(ret)
+		return prefab, skin, body, hand, legs, feet
 	end
 
 	local Wardrobe = require("components/wardrobe")
@@ -95,7 +98,10 @@ end
 if not TheNet:IsDedicated() then
 	local check_ownership = InventoryProxy.CheckOwnership
 	function InventoryProxy:CheckOwnership(skin_name, ...)
-		return FREE_SKINS[skin_name] or check_ownership(self, skin_name, ...)
+		if FREE_SKINS[skin_name] then
+			return true
+		end
+		return check_ownership(self, skin_name, ...)
 	end
 
 	local ClothingExplorerPanel = require("widgets/redux/clothingexplorerpanel")
