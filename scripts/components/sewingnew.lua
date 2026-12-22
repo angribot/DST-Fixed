@@ -20,9 +20,6 @@ function Sewingnew:DoSewing(target, doer)
 		end
 	elseif finiteuses then
 		finiteuses:Use(-source.finiteuses:GetUses())
-		if finiteuses:GetPercent() > 1 then
-			finiteuses:SetPercent(1)
-		end
 		if source.container then
 			source.container:DropEverything()
 		end
@@ -33,7 +30,11 @@ function Sewingnew:DoSewing(target, doer)
 	end
 
 	self.inst:Remove()
+	if not perishable and finiteuses and finiteuses:GetPercent() > 1 then
+		finiteuses:SetPercent(1)
+	end
 	doer:PushEvent("repair")
+	return true
 end
 
 return Sewingnew
