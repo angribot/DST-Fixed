@@ -10,11 +10,7 @@ BURRYMOUND.id = "BURRYMOUND"
 BURRYMOUND.str = "Burry"
 BURRYMOUND.fn = function(act)
 	if act.target.AnimState:IsCurrentAnimation("dug") then
-		if act.invobject.components.stackable then
-			act.invobject.components.stackable:Get():Remove()
-		else
-			act.invobject:Remove()
-		end
+		act.invobject.components.stackable:Get():Remove()
 		act.target:StartHonored()
 		SpawnPrefab("sand_puff").entity:SetParent(act.target.entity)
 		return true
@@ -43,10 +39,6 @@ local function OnCyclesChanged(inst)
 		inst.components.workable:SetWorkAction(ACTIONS.DIG)
 		inst.components.workable:SetWorkLeft(1)
 		inst.components.workable:SetOnFinishCallback(inst.on_workable_finish)
-
-		if not inst.components.lootdropper then
-			inst:AddComponent("lootdropper")
-		end
 
 		inst.AnimState:PlayAnimation("gravedirt")
 

@@ -93,7 +93,7 @@ AddPrefabPostInit("houndstooth_blowpipe", function(inst)
 	local OnAmmoLoaded = inst.OnAmmoLoaded
 	inst.OnAmmoLoaded = function(inst, data)
 		OnAmmoLoaded(inst, data)
-		if data and data.item and data.item.prefab == "moonglass" then
+		if data.item.prefab == "moonglass" then
 			inst.components.weapon:SetProjectile("moonglass_blow_proj")
 		end
 	end

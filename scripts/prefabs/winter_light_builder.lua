@@ -1,6 +1,5 @@
 local function onbuilt(inst, builder)
-	local num = math.random(1, 8)
-	local item = SpawnPrefab("winter_ornament_light" .. num)
+	local item = SpawnPrefab(GetRandomLightWinterOrnament())
 	item.Transform:SetPosition(builder.Transform:GetWorldPosition())
 	builder.components.inventory:GiveItem(item, nil, item:GetPosition())
 	inst:Remove()

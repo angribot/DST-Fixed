@@ -6,10 +6,12 @@ local RemoveRecipeFromFilter = RemoveRecipeFromFilter
 local SortBefore = RecipeUtil.SortBefore
 GLOBAL.setfenv(1, GLOBAL)
 
+require("prefabs/winter_ornaments")
+
 STRINGS.NAMES.WINTER_LIGHT_BUILDER = STRINGS.NAMES.WINTER_ORNAMENTLIGHT
 STRINGS.RECIPE_DESC.WINTER_LIGHT_BUILDER = STRINGS.CHARACTERS.GENERIC.DESCRIBE.WINTER_ORNAMENTLIGHT
 
-local image = table.concat({ "winter_ornament_light", math.random(1, 8), ".tex" })
+local image = GetRandomLightWinterOrnament() .. ".tex"
 local atlas = GetInventoryItemAtlas(image)
 AddRecipe2("winter_light_builder", { Ingredient("fireflies", 3) }, TECH.SCIENCE_TWO, { atlas = atlas, image = image }, { "LIGHT", "REFINE" })
 RemoveRecipeFromFilter("winter_light_builder", "MODS")
