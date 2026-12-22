@@ -4,11 +4,6 @@ local assets = {
 	Asset("MINIMAP_IMAGE", "townportalactive"),
 }
 
-local fx_assets = {
-	Asset("ANIM", "anim/teleport_sand_fx.zip"),
-	Asset("ANIM", "anim/sand_splash_fx.zip"),
-}
-
 local prefabs = {
 	"collapse_small",
 	"globalmapicon",
@@ -51,9 +46,7 @@ local function OnStopChanneling(inst, aborted)
 		inst.channeler.components.sanity.externalmodifiers:RemoveModifier(inst)
 	end
 
-	inst:DoTaskInTime(10, function(inst)
-		inst:Remove()
-	end)
+	inst:DoTaskInTime(10, inst.Remove)
 end
 
 -- Vanilla prefabs/townportal.lua:OnLinkTownPortals (763928): copy without the animation and sound

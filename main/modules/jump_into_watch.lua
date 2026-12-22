@@ -48,10 +48,6 @@ AddComponentAction("SCENE", "pocketwatch", function(inst, doer, actions, right)
 	end
 end)
 
-local actionhandlers = {
-	ActionHandler(JUMPINWATCH, "wortox_pocketwatch_jumpin_pre"),
-}
-
 local function DoWortoxPortalTint(inst, val)
 	if val > 0 then
 		inst.components.colouradder:PushColour("portaltint", 154 / 255 * val, 23 / 255 * val, 19 / 255 * val, 0)
@@ -231,54 +227,49 @@ local states = {
 }
 
 local TIMEOUT = 2
-local states_client = {
-	State({
-		name = "wortox_pocketwatch_jumpin_pre",
-		tags = { "busy" },
+local state_client = State({
+	name = "wortox_pocketwatch_jumpin_pre",
+	tags = { "busy" },
 
-		onenter = function(inst)
-			inst.components.locomotor:Stop()
+	onenter = function(inst)
+		inst.components.locomotor:Stop()
 
-			inst.AnimState:PlayAnimation("wortox_portal_jumpin_pre")
-			inst.AnimState:PushAnimation("wortox_portal_jumpin_lag", false)
+		inst.AnimState:PlayAnimation("wortox_portal_jumpin_pre")
+		inst.AnimState:PushAnimation("wortox_portal_jumpin_lag", false)
 
-			local buffaction = inst:GetBufferedAction()
-			if buffaction ~= nil then
-				inst:PerformPreviewBufferedAction()
+		local buffaction = inst:GetBufferedAction()
+		if buffaction ~= nil then
+			inst:PerformPreviewBufferedAction()
 
-				if buffaction.pos ~= nil then
-					inst:ForceFacePoint(buffaction:GetActionPoint():Get())
-				end
+			if buffaction.pos ~= nil then
+				inst:ForceFacePoint(buffaction:GetActionPoint():Get())
 			end
+		end
 
-			inst.sg:SetTimeout(TIMEOUT)
-		end,
+		inst.sg:SetTimeout(TIMEOUT)
+	end,
 
-		onupdate = function(inst)
-			if inst:HasTag("busy") then
-				if inst.entity:FlattenMovementPrediction() then
-					inst.sg:GoToState("idle", "noanim")
-				end
-			elseif inst.bufferedaction == nil then
-				inst.sg:GoToState("idle")
+	onupdate = function(inst)
+		if inst:HasTag("busy") then
+			if inst.entity:FlattenMovementPrediction() then
+				inst.sg:GoToState("idle", "noanim")
 			end
-		end,
-
-		ontimeout = function(inst)
-			inst:ClearBufferedAction()
+		elseif inst.bufferedaction == nil then
 			inst.sg:GoToState("idle")
-		end,
-	}),
-}
+		end
+	end,
 
-for _, actionhandler in pairs(actionhandlers) do
-	AddStategraphActionHandler("wilson", actionhandler)
-	AddStategraphActionHandler("wilson_client", actionhandler)
-end
+	ontimeout = function(inst)
+		inst:ClearBufferedAction()
+		inst.sg:GoToState("idle")
+	end,
+})
+
+local handler = ActionHandler(JUMPINWATCH, "wortox_pocketwatch_jumpin_pre")
+AddStategraphActionHandler("wilson", handler)
+AddStategraphActionHandler("wilson_client", handler)
 
 for _, state in pairs(states) do
 	AddStategraphState("wilson", state)
 end
-for _, state in pairs(states_client) do
-	AddStategraphState("wilson_client", state)
-end
+AddStategraphState("wilson_client", state_client)

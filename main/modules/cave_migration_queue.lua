@@ -4,20 +4,23 @@ local NAMESPACE = "DSTFixedCaveMigrationQueue"
 local maxwaittime = 30
 local GATE_MARGIN = 5
 
-AddClientModRPCHandler(NAMESPACE, "hold", function()
+local function CoverScreen(hide_dialog)
 	_G.DeactivateWorld()
 	_G.TheFrontEnd:SetFadeLevel(0)
 	local WaitingPopup = require("screens/dst_fixed_cavemigrationwaitingpopup")
 	local cover = WaitingPopup()
-	cover.dialog:Hide()
+	if hide_dialog then
+		cover.dialog:Hide()
+	end
 	_G.TheFrontEnd:PushScreen(cover)
+end
+
+AddClientModRPCHandler(NAMESPACE, "hold", function()
+	CoverScreen(true)
 end)
 
 AddClientModRPCHandler(NAMESPACE, "wait", function()
-	_G.DeactivateWorld()
-	_G.TheFrontEnd:SetFadeLevel(0)
-	local WaitingPopup = require("screens/dst_fixed_cavemigrationwaitingpopup")
-	_G.TheFrontEnd:PushScreen(WaitingPopup())
+	CoverScreen(false)
 end)
 
 local resume
@@ -114,10 +117,7 @@ end
 
 local function OnTimeout()
 	timeout_task = nil
-	holder = nil
-	holder_shardid = nil
-	holder_dest = nil
-	GrantNext()
+	Release(holder)
 end
 
 local function Arrived(userid, shardid, spawned)

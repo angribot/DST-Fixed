@@ -42,16 +42,12 @@ end
 
 -- Vanilla prefabs/houndstooth_blowpipe.lua:Projectile_UpdateTail (763928): copy
 local function Projectile_UpdateTail(inst)
-	local c = (not inst.entity:IsVisible() and 0) or 1
 	local target = inst._target:value()
 
-	if c > 0 and not (target ~= nil and target:IsValid() and inst:IsNear(target, 1.5)) then
+	if inst.entity:IsVisible() and not (target ~= nil and target:IsValid() and inst:IsNear(target, 1.5)) then
 		local tail = inst:CreateTailFx()
 		tail.Transform:SetPosition(inst.Transform:GetWorldPosition())
 		tail.Transform:SetRotation(inst.Transform:GetRotation())
-		if c < 1 then
-			tail.AnimState:SetTime(c * tail.AnimState:GetCurrentAnimationLength())
-		end
 
 		return tail
 	end

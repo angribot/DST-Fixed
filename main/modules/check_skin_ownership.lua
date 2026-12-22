@@ -1,33 +1,43 @@
 GLOBAL.setfenv(1, GLOBAL)
 
-local FREE_CHARACTERS = {
-	"wilson",
-	"willow",
-	"wolfgang",
-	"wendy",
-	"wx78",
-	"wickerbottom",
-	"woodie",
-	"wes",
-	"waxwell",
-	"wathgrithr",
-	"webber",
-	"winona",
-	"warly",
-	"walter",
-	"wonkey",
+local FREE_SKINS = {
+	wilson_none = true,
+	willow_none = true,
+	wolfgang_none = true,
+	wendy_none = true,
+	wx78_none = true,
+	wickerbottom_none = true,
+	woodie_none = true,
+	wes_none = true,
+	waxwell_none = true,
+	wathgrithr_none = true,
+	webber_none = true,
+	winona_none = true,
+	warly_none = true,
+	walter_none = true,
+	wonkey_none = true,
 }
+
+local function WithAllCharacterSkinBases(fn)
+	return function(...)
+		local get_character_skin_bases = GetCharacterSkinBases
+		GetCharacterSkinBases = function()
+			local skins = {}
+			for _, character in ipairs(GetActiveCharacterList()) do
+				shallowcopy(get_character_skin_bases(character), skins)
+			end
+			return skins
+		end
+		local ret = { fn(...) }
+		GetCharacterSkinBases = get_character_skin_bases
+		return unpack(ret)
+	end
+end
 
 if TheNet:GetIsServer() then
 	local check_client_ownership = InventoryProxy.CheckClientOwnership
-	function InventoryProxy:CheckClientOwnership(...)
-		local args = { ... }
-		for _, character in ipairs(FREE_CHARACTERS) do
-			if args[2] == character .. "_none" then
-				return true
-			end
-		end
-		return check_client_ownership(self, ...)
+	function InventoryProxy:CheckClientOwnership(userid, skin_name, ...)
+		return FREE_SKINS[skin_name] or check_client_ownership(self, userid, skin_name, ...)
 	end
 
 	local validate_spawn_prefab_request = ValidateSpawnPrefabRequest
@@ -51,21 +61,7 @@ if TheNet:GetIsServer() then
 	end
 
 	local Wardrobe = require("components/wardrobe")
-
-	local activate_changing = Wardrobe.ActivateChanging
-	function Wardrobe:ActivateChanging(doer, skins, ...)
-		local get_character_skin_bases = GetCharacterSkinBases
-		GetCharacterSkinBases = function()
-			local skins = {}
-			for _, character in ipairs(GetActiveCharacterList()) do
-				shallowcopy(get_character_skin_bases(character), skins)
-			end
-			return skins
-		end
-		local ret = { activate_changing(self, doer, skins, ...) }
-		GetCharacterSkinBases = get_character_skin_bases
-		return unpack(ret)
-	end
+	Wardrobe.ActivateChanging = WithAllCharacterSkinBases(Wardrobe.ActivateChanging)
 
 	local Skinner = require("components/skinner")
 
@@ -99,12 +95,7 @@ end
 if not TheNet:IsDedicated() then
 	local check_ownership = InventoryProxy.CheckOwnership
 	function InventoryProxy:CheckOwnership(skin_name, ...)
-		for _, character in ipairs(FREE_CHARACTERS) do
-			if skin_name == character .. "_none" then
-				return true
-			end
-		end
-		return check_ownership(self, skin_name, ...)
+		return FREE_SKINS[skin_name] or check_ownership(self, skin_name, ...)
 	end
 
 	local ClothingExplorerPanel = require("widgets/redux/clothingexplorerpanel")
@@ -115,20 +106,7 @@ if not TheNet:IsDedicated() then
 		self.filter_bar:ShowFilter("heroFilter")
 	end
 
-	local build_item_explorer = ClothingExplorerPanel._BuildItemExplorer
-	function ClothingExplorerPanel:_BuildItemExplorer(...)
-		local get_character_skin_bases = GetCharacterSkinBases
-		GetCharacterSkinBases = function()
-			local skins = {}
-			for _, character in ipairs(GetActiveCharacterList()) do
-				shallowcopy(get_character_skin_bases(character), skins)
-			end
-			return skins
-		end
-		local ret = { build_item_explorer(self, ...) }
-		GetCharacterSkinBases = get_character_skin_bases
-		return unpack(ret)
-	end
+	ClothingExplorerPanel._BuildItemExplorer = WithAllCharacterSkinBases(ClothingExplorerPanel._BuildItemExplorer)
 
 	local get_affinity_filter_for_hero = GetAffinityFilterForHero
 	function GetAffinityFilterForHero(herocharacter, ...)

@@ -6,13 +6,7 @@ local AddStategraphActionHandler = AddStategraphActionHandler
 local localize_description = GetModConfigData("LOCALIZEDESC")
 GLOBAL.setfenv(1, GLOBAL)
 
-local UpvalueUtil = require("upvalueutil")
 local writeables = require("writeables")
-local kinds = UpvalueUtil.GetUpvalue(writeables.makescreen, "kinds")
-if not kinds then
-	print("Warning! Nameable CAN NOT gets kinds from writeables!")
-	return
-end
 
 local SUPPORTED_WATCHES = {
 	["pocketwatch_portal"] = true,
@@ -39,7 +33,7 @@ local data = {
 }
 
 for k in pairs(SUPPORTED_WATCHES) do
-	kinds[k] = data
+	writeables.AddLayout(k, data)
 end
 
 local RecallMark = require("components/recallmark")
@@ -80,10 +74,6 @@ AddComponentAction("USEITEM", "drawingtool", function(inst, doer, target, action
 		table.insert(actions, ACTIONS.RENAME_WATCH)
 	end
 end)
-
-local actionhandlers = {
-	ActionHandler(RENAME_WATCH, "rename_watch"),
-}
 
 local states = {
 	State({
@@ -177,46 +167,41 @@ local states = {
 	}),
 }
 
-local states_client = {
-	State({
-		name = "rename_watch",
-		tags = { "doing", "busy" },
+local state_client = State({
+	name = "rename_watch",
+	tags = { "doing", "busy" },
 
-		onenter = function(inst)
-			inst.components.locomotor:Stop()
-			inst.SoundEmitter:PlaySound("dontstarve/wilson/make_trap", "make_preview")
-			inst.AnimState:PlayAnimation("build_pre")
-			inst.AnimState:PushAnimation("build_loop", true)
+	onenter = function(inst)
+		inst.components.locomotor:Stop()
+		inst.SoundEmitter:PlaySound("dontstarve/wilson/make_trap", "make_preview")
+		inst.AnimState:PlayAnimation("build_pre")
+		inst.AnimState:PushAnimation("build_loop", true)
 
-			inst:PerformPreviewBufferedAction()
-		end,
+		inst:PerformPreviewBufferedAction()
+	end,
 
-		timeline = {
-			TimeEvent(7 * FRAMES, function(inst)
-				inst.sg:RemoveStateTag("busy")
-			end),
-		},
+	timeline = {
+		TimeEvent(7 * FRAMES, function(inst)
+			inst.sg:RemoveStateTag("busy")
+		end),
+	},
 
-		onexit = function(inst)
-			inst.SoundEmitter:KillSound("make_preview")
-		end,
-	}),
-}
+	onexit = function(inst)
+		inst.SoundEmitter:KillSound("make_preview")
+	end,
+})
 
-for _, actionhandler in pairs(actionhandlers) do
-	AddStategraphActionHandler("wilson", actionhandler)
-	AddStategraphActionHandler("wilson_client", actionhandler)
-end
+local handler = ActionHandler(RENAME_WATCH, "rename_watch")
+AddStategraphActionHandler("wilson", handler)
+AddStategraphActionHandler("wilson_client", handler)
 
 for _, state in pairs(states) do
 	AddStategraphState("wilson", state)
 end
-for _, state in pairs(states_client) do
-	AddStategraphState("wilson_client", state)
-end
+AddStategraphState("wilson_client", state_client)
 
 local function OnWritten(inst, text)
-	inst.watch_record_name:set(text and text ~= "" and text or "")
+	inst.watch_record_name:set(text or "")
 	inst.SoundEmitter:PlaySound("dontstarve/common/together/draw")
 end
 

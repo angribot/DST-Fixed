@@ -24,13 +24,7 @@ local function dospawnchest(inst, loading)
 		chest.components.container:GiveItem(SpawnPrefab("atrium_key"))
 	end
 
-	local loot_keys = {}
-	for i, _ in ipairs(chest_loot) do
-		table.insert(loot_keys, i)
-	end
-
-	for _, i in ipairs(loot_keys) do
-		local loot = chest_loot[i]
+	for _, loot in ipairs(chest_loot) do
 		local item = SpawnPrefab(loot.item[math.random(#loot.item)])
 		if item ~= nil then
 			if type(loot.count) == "table" and item.components.stackable ~= nil then
@@ -67,12 +61,7 @@ local function dospawnchest(inst, loading)
 end
 
 AddPrefabPostInit("minotaurchestspawner", function(inst)
-	if inst.task ~= nil then
-		inst.task:Cancel()
-		inst.task = inst:DoTaskInTime(3, dospawnchest)
-	end
-	local _dospawnchest = UpvalueUtil.GetUpvalue(inst.OnLoad, "dospawnchest")
-	if _dospawnchest then
-		UpvalueUtil.SetUpvalue(inst.OnLoad, "dospawnchest", dospawnchest)
-	end
+	inst.task:Cancel()
+	inst.task = inst:DoTaskInTime(3, dospawnchest)
+	UpvalueUtil.SetUpvalue(inst.OnLoad, "dospawnchest", dospawnchest)
 end)
