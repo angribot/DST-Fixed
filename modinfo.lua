@@ -6,7 +6,7 @@ local function zheng(zh, en)
 	return LOC[locale] or en
 end
 
-version = "2.32.11"
+version = "2.32.12"
 name = zheng("纯净辅助", "Too Strong Fixed")
 author = zheng("鸭子乐园", "Ducklantis")
 
@@ -16,9 +16,11 @@ local new_modules = {
 
 changelog = zheng(
 	[[
-- 提升代码质量
+- 移除已由官方修复的巨大洞穴蠕虫读档后崩溃修复
+- 移除已由官方修复的假人卸下霜鳍帽崩溃修复
 
 近期更新：
+- 提升代码质量
 - 修复假人卸下霜鳍帽时服务器崩溃
 - 【显示包裹内容】不再显示藏有生物的礼物的内容
 - 【显示包裹内容】礼物和捆绑物资最多显示 8 格内容
@@ -40,9 +42,11 @@ changelog = zheng(
 - 新模块【圣殿直通车】
 ]],
 	[[
-- Improve code quality
+- Remove the Great Depths Worm loading crash fix now that the game fixes it
+- Remove the Mannequin Frosted Fin Cap crash fix now that the game fixes it
 
 Recent Changes:
+- Improve code quality
 - Fix the server crashing when a Mannequin takes off a Frosted Fin Cap
 - Show Bundle no longer reveals the contents of gifts hiding a creature
 - Show Bundle shows up to 8 items in Gifts and Bundled Supplies
