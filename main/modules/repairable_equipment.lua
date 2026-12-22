@@ -13,7 +13,6 @@ local function MakeRepairable(inst)
 
 	if inst.components.finiteuses or inst.components.fueled or inst.components.armor or (inst.components.perishable and inst.components.equippable) then
 		inst:AddComponent("sewingnew")
-		inst.components.sewingnew:AddRepairMap(inst.prefab)
 	end
 end
 
