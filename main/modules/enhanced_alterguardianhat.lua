@@ -5,7 +5,7 @@ local GLASH_DAMAGE = 34
 local GLASH_PLANAR_DAMAGE = 10
 local GLASH_VS_SHADOW_BONUS = 1.1
 local MOONGLASS_CONSUME_CHANCE = 0.25
-local MOONGLASS_FLASH = { 0.12, 0.33, 0.18 }
+local MOONGLASS_FLASH = { 0.08, 0.22, 0.12 }
 local FLASH_STEPS = { 0.5, 1, 0.5 }
 
 local function get_damagemultiplier(attacker)
