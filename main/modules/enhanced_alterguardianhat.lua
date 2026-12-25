@@ -1,18 +1,29 @@
 local AddPrefabPostInit = AddPrefabPostInit
 GLOBAL.setfenv(1, GLOBAL)
 
-local function do_glash_attack(inst, attacker, target)
-	local prev_damagemultiplier = attacker.components.combat.damagemultiplier
-	attacker.components.combat.damagemultiplier = math.max(1, (prev_damagemultiplier or 1))
-	attacker.components.combat:DoAttack(target, inst, inst)
-	attacker.components.combat.damagemultiplier = prev_damagemultiplier
+local GLASH_DAMAGE = 34
+local GLASH_PLANAR_DAMAGE = 10
+local MOONGLASS_CONSUME_CHANCE = 0.25
+
+local function get_damagemultiplier(attacker)
+	local combat = attacker.components.combat
+	local mult = math.max(1, combat.damagemultiplier or 1)
+	local mightiness = attacker.components.mightiness
+	if mightiness ~= nil and mightiness:IsWimpy() then
+		-- Vanilla components/mightiness.lua:Mightiness:BecomeState (768999): stores the wimpy multiplier under its owner with the default key
+		mult = mult / combat.externaldamagemultipliers:CalculateModifierFromSource(attacker, "key")
+	end
+	return mult
 end
 
-local function get_attacker_mult(attacker, target)
+local function do_glash_attack(inst, attacker, target)
 	local combat = attacker.components.combat
-	local damagemult = math.max((combat.damagemultiplier or 1) * combat.externaldamagemultipliers:Get(), 1)
-	local electricmult = attacker.components.electricattacks ~= nil and target:IsValid() and not IsEntityElectricImmune(target) and 0.5 or 0
-	return 0.5 * (damagemult + 1) + electricmult
+	local prev_damagemultiplier = combat.damagemultiplier
+	-- Vanilla prefabs/hats.lua:alterguardianhat_updatelight (768999): sets the Gestalts' bonus damage from the slots holding Celestial Jewels
+	inst.components.planardamage:SetBaseDamage(GLASH_PLANAR_DAMAGE + inst.lunarseedbonusbasephysicaldamage)
+	combat.damagemultiplier = get_damagemultiplier(attacker)
+	combat:DoAttack(target, inst, inst)
+	combat.damagemultiplier = prev_damagemultiplier
 end
 
 local PUNCHINGBAGS = {
@@ -52,7 +63,7 @@ local function glash_fn(inst, owner, data)
 		if target_testfn(target, owner) then
 			do_glash_attack(inst, owner, target)
 
-			if owner.components.sanity and math.random() < (0.25 * get_attacker_mult(owner, target)) then
+			if owner.components.sanity and math.random() < MOONGLASS_CONSUME_CHANCE then
 				inst.components.container:ConsumeByName("moonglass", 1)
 			end
 		end
@@ -79,7 +90,6 @@ end
 
 AddPrefabPostInit("alterguardianhat", function(inst)
 	inst:AddTag("glash")
-	inst:AddTag("ignore_planar_entity")
 	if not TheWorld.ismastersim then
 		inst.OnEntityReplicated = OnEntityReplicated
 		return
@@ -116,23 +126,13 @@ AddPrefabPostInit("alterguardianhat", function(inst)
 	end)
 
 	inst:AddComponent("weapon")
-	inst.components.weapon:SetDamage(34)
+	inst.components.weapon:SetDamage(GLASH_DAMAGE)
 	inst.components.weapon:SetRange(40)
 	inst.components.weapon:SetOnAttack(on_attack)
+
+	inst:AddComponent("planardamage")
 end)
 
 AddPrefabPostInit("moonglass", function(inst)
 	inst:AddTag("alterguardianhatbattery")
 end)
-
-if not rawget(_G, "NS_PLANARENTITY_HACKING") then
-	local PlanarEntity = require("components/planarentity")
-	local AbsorbDamage = PlanarEntity.AbsorbDamage
-
-	function PlanarEntity:AbsorbDamage(damage, attacker, weapon, spdmg, ...)
-		if (attacker and attacker:HasTag("ignore_planar_entity")) or (weapon and weapon:HasTag("ignore_planar_entity")) then
-			return damage, spdmg
-		end
-		return AbsorbDamage(self, damage, attacker, weapon, spdmg, ...)
-	end
-end
