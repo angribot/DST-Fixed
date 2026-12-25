@@ -16,14 +16,21 @@ local function get_damagemultiplier(attacker)
 	return mult
 end
 
-local function do_glash_attack(inst, attacker, target)
+local function do_glash_attack(inst, attacker, target, weapon)
+	-- Vanilla stategraphs/SGcharlie_boss.lua:ShouldVineCounter (768999): counters melee hits from farther away than ranged ones
+	inst:AddOrRemoveTag("pseudorangedweapon", target.prefab ~= "charlie_boss" or IsRangedWeapon(weapon))
+
 	local combat = attacker.components.combat
+	local targetcombat = target.components.combat
 	local prev_damagemultiplier = combat.damagemultiplier
+	local lastattacktype, laststimuli = targetcombat.lastattacktype, targetcombat.laststimuli
 	-- Vanilla prefabs/hats.lua:alterguardianhat_updatelight (768999): sets the Gestalts' bonus damage from the slots holding Celestial Jewels
 	inst.components.planardamage:SetBaseDamage(GLASH_PLANAR_DAMAGE + inst.lunarseedbonusbasephysicaldamage)
 	combat.damagemultiplier = get_damagemultiplier(attacker)
 	combat:DoAttack(target, inst, inst)
 	combat.damagemultiplier = prev_damagemultiplier
+	-- Vanilla stategraphs/commonstates.lua:hit_recovery_delay (768999): picks the delay between hit reactions from the last hit
+	targetcombat.lastattacktype, targetcombat.laststimuli = lastattacktype, laststimuli
 end
 
 local PUNCHINGBAGS = {
@@ -60,8 +67,9 @@ local function glash_fn(inst, owner, data)
 
 	if owner_testfn(owner) then
 		local target = data.target
-		if target_testfn(target, owner) then
-			do_glash_attack(inst, owner, target)
+		-- Vanilla prefabs/archive_centipede.lua:OnHealthDelta (768999): removes the combat component when a hit leaves only a husk
+		if target_testfn(target, owner) and target.components.combat ~= nil then
+			do_glash_attack(inst, owner, target, data.weapon)
 
 			if owner.components.sanity and math.random() < MOONGLASS_CONSUME_CHANCE then
 				inst.components.container:ConsumeByName("moonglass", 1)
