@@ -5,6 +5,7 @@ local GLASH_DAMAGE = 34
 local GLASH_PLANAR_DAMAGE = 10
 local GLASH_VS_SHADOW_BONUS = 1.1
 local MOONGLASS_CONSUME_CHANCE = 0.25
+local MOONGLASS_COLOUR = { 0.4, 1.1, 0.6 }
 
 local function get_damagemultiplier(attacker)
 	local combat = attacker.components.combat
@@ -90,7 +91,7 @@ end
 
 local function on_attack(inst, attacker, target)
 	if target and target:IsValid() then
-		SpawnPrefab("hitsparks_fx"):Setup(inst, target)
+		SpawnPrefab("hitsparks_fx"):Setup(inst, target, nil, MOONGLASS_COLOUR)
 	end
 end
 
