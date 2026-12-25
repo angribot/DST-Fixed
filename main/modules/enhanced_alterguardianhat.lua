@@ -3,6 +3,7 @@ GLOBAL.setfenv(1, GLOBAL)
 
 local GLASH_DAMAGE = 34
 local GLASH_PLANAR_DAMAGE = 10
+local GLASH_VS_SHADOW_BONUS = 1.1
 local MOONGLASS_CONSUME_CHANCE = 0.25
 
 local function get_damagemultiplier(attacker)
@@ -137,6 +138,9 @@ AddPrefabPostInit("alterguardianhat", function(inst)
 	inst.components.weapon:SetOnAttack(on_attack)
 
 	inst:AddComponent("planardamage")
+
+	inst:AddComponent("damagetypebonus")
+	inst.components.damagetypebonus:AddBonus("shadow_aligned", inst, GLASH_VS_SHADOW_BONUS)
 end)
 
 AddPrefabPostInit("moonglass", function(inst)
