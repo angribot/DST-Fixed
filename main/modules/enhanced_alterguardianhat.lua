@@ -5,7 +5,8 @@ local GLASH_DAMAGE = 34
 local GLASH_PLANAR_DAMAGE = 10
 local GLASH_VS_SHADOW_BONUS = 1.1
 local MOONGLASS_CONSUME_CHANCE = 0.25
-local MOONGLASS_COLOUR = { 0.4, 1.1, 0.6 }
+local MOONGLASS_FLASH = { 0.12, 0.33, 0.18 }
+local FLASH_STEPS = { 0.5, 1, 0.5 }
 
 local function get_damagemultiplier(attacker)
 	local combat = attacker.components.combat
@@ -89,9 +90,35 @@ local function OnEntityReplicated(inst)
 	end
 end
 
+local function stop_flash(target)
+	target._crown_flash_task:Cancel()
+	target._crown_flash_task = nil
+end
+
+local function start_flash(target)
+	if target._crown_flash_task ~= nil then
+		stop_flash(target)
+	end
+	local colouradder = target.components.colouradder or target:AddComponent("colouradder")
+	local r, g, b = unpack(MOONGLASS_FLASH)
+	local step = 0
+	local function update()
+		step = step + 1
+		local value = FLASH_STEPS[step]
+		if value ~= nil then
+			colouradder:PushColour("alterguardianhat", r * value, g * value, b * value, 0)
+		else
+			colouradder:PopColour("alterguardianhat")
+			stop_flash(target)
+		end
+	end
+	target._crown_flash_task = target:DoPeriodicTask(FRAMES, update)
+	update()
+end
+
 local function on_attack(inst, attacker, target)
 	if target and target:IsValid() then
-		SpawnPrefab("hitsparks_fx"):Setup(inst, target, nil, MOONGLASS_COLOUR)
+		start_flash(target)
 	end
 end
 
