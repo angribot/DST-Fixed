@@ -6,66 +6,28 @@ local function zheng(zh, en)
 	return LOC[locale] or en
 end
 
-version = "2.32.12"
+version = "2.33.0"
 name = zheng("纯净辅助", "Too Strong Fixed")
 author = zheng("鸭子乐园", "Ducklantis")
 
-local new_modules = {
-	VAULT_EXPRESS = true,
-}
+local new_modules = {}
 
 changelog = zheng(
 	[[
-- 移除已由官方修复的巨大洞穴蠕虫读档后崩溃修复
-- 移除已由官方修复的假人卸下霜鳍帽崩溃修复
-
-近期更新：
-- 提升代码质量
-- 修复假人卸下霜鳍帽时服务器崩溃
-- 【显示包裹内容】不再显示藏有生物的礼物的内容
-- 【显示包裹内容】礼物和捆绑物资最多显示 8 格内容
-- 【显示包裹内容】红包里的金块合并为一格
-- 【拆包裹进物品栏】修复拆冬季盛宴蜡烛的礼物后物品栏残留隐形物品
-- 【异世界召唤魔法】支持国王魔杖
-- 【圣殿直通车】修复传送缺少音效
-- 移除已由官方修复的猎犬蝙蝠游荡崩溃修复
-- 修复猎犬蝙蝠游荡时洞穴崩溃的问题
-- 【检查文本跟随客户端语言】支持翅铃
-- 【装备耐久合并】可以修复损坏的霜鳍帽
-- 【装备耐久合并】耗尽的装备不再能拿来合并
-- 【拆包裹进物品栏】拆开长袜后长袜留在原位
-- 【显示包裹内容】支持长袜
-- 【检查文本跟随客户端语言】修复小木牌名称显示异常
-- 【检查文本跟随客户端语言】支持更多对话和公告
-- 修复亮茄魔杖偶尔无法免除耐久消耗的问题
-- 【强化启迪之冠】月亮碎片消耗计入全部攻击倍率
-- 新模块【圣殿直通车】
+- 【强化启迪之冠】不再无视位面实体抵抗
+- 【强化启迪之冠】攻击附带位面伤害
+- 【强化启迪之冠】攻击对暗影阵营伤害更高
+- 【强化启迪之冠】天体珠宝提升攻击伤害
+- 【强化启迪之冠】月亮碎片消耗不再随攻击倍率增加
+- 【强化启迪之冠】攻击特效改为绿色闪光
 ]],
 	[[
-- Remove the Great Depths Worm loading crash fix now that the game fixes it
-- Remove the Mannequin Frosted Fin Cap crash fix now that the game fixes it
-
-Recent Changes:
-- Improve code quality
-- Fix the server crashing when a Mannequin takes off a Frosted Fin Cap
-- Show Bundle no longer reveals the contents of gifts hiding a creature
-- Show Bundle shows up to 8 items in Gifts and Bundled Supplies
-- Show Bundle merges Gold Nuggets in Red Pouches into one slot
-- Inventory Unwrap fixes hidden items left over from Winter's Feast Candle gifts
-- Isekai Summon Magic supports the King's Staff
-- Sanctum Express fixes missing teleport sounds
-- Remove the Hound Batilisk wander crash fix now that the game fixes it
-- Fix the caves crashing when a Hound Batilisk wanders
-- Enhanced Localized Description supports the Wingding
-- Combinable Equipment restores a broken Frosted Fin Cap
-- Combinable Equipment no longer uses depleted equipment
-- Inventory Unwrap leaves the Stocking in place
-- Show Bundle supports the Stocking
-- Enhanced Localized Description fixes incorrect names on Mini Signs
-- Enhanced Localized Description supports more dialogue and announcements
-- Fix the Brightshade Staff sometimes spending durability on free uses
-- Enhanced Enlightened Crown counts every damage multiplier in Moon Shard use
-- New module: Sanctum Express
+- Enhanced Enlightened Crown no longer ignores Planar Entity Protection
+- Enhanced Enlightened Crown adds Planar Damage to its hits
+- Enhanced Enlightened Crown deals more damage to shadow-aligned targets
+- Enhanced Enlightened Crown deals more damage with Celestial Jewels
+- Enhanced Enlightened Crown no longer uses more Moon Shards with damage multipliers
+- Enhanced Enlightened Crown shows its hits as a green flash
 ]]
 )
 description = zheng("版本: ", "Version: ") .. version .. zheng("\n\n本次更新:\n", "\n\nChange:\n") .. changelog
