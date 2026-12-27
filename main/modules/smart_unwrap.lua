@@ -1,10 +1,7 @@
-local AddPrefabPostInit = AddPrefabPostInit
-GLOBAL.setfenv(1, GLOBAL)
-
 local Unwrappable = require("components/unwrappable")
 
 local function NoHoles(pt)
-	return not TheWorld.Map:IsPointNearHole(pt)
+	return not GLOBAL.TheWorld.Map:IsPointNearHole(pt)
 end
 
 local function DoUnwrap(inst, self, doer)
@@ -40,7 +37,7 @@ function Unwrappable:Unwrap(doer, nodelay, ...)
 		end
 		if position_owner == doer or delay then
 			local doerpos = doer:GetPosition()
-			local offset = FindWalkableOffset(doerpos, doer.Transform:GetRotation() * DEGREES, 1, 8, false, true, NoHoles)
+			local offset = GLOBAL.FindWalkableOffset(doerpos, doer.Transform:GetRotation() * GLOBAL.DEGREES, 1, 8, false, true, NoHoles)
 			if offset then
 				pos.x = doerpos.x + offset.x
 				pos.z = doerpos.z + offset.z
@@ -62,9 +59,9 @@ function Unwrappable:Unwrap(doer, nodelay, ...)
 			removed_from_inv = self.inst.components.inventoryitem:RemoveFromOwner(true) ~= nil
 		end
 
-		local creator = self.origin and TheWorld.meta.session_identifier ~= self.origin and { sessionid = self.origin } or nil
+		local creator = self.origin and GLOBAL.TheWorld.meta.session_identifier ~= self.origin and { sessionid = self.origin } or nil
 		for i, v in ipairs(self.itemdata) do
-			local item = SpawnPrefab(v.prefab, v.skinname, v.skin_id, creator)
+			local item = GLOBAL.SpawnPrefab(v.prefab, v.skinname, v.skin_id, creator)
 			if item and item:IsValid() then
 				if item.Physics then
 					item.Physics:Teleport(pos:Get())
@@ -95,7 +92,7 @@ function Unwrappable:Unwrap(doer, nodelay, ...)
 end
 
 AddPrefabPostInit("bundle", function(inst)
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 
@@ -107,11 +104,11 @@ AddPrefabPostInit("bundle", function(inst)
 		end
 
 		if inst.burnt then
-			SpawnPrefab("ash").Transform:SetPosition(pos:Get())
+			GLOBAL.SpawnPrefab("ash").Transform:SetPosition(pos:Get())
 		else
 			local moisture = inst.components.inventoryitem:GetMoisture()
 			local iswet = inst.components.inventoryitem:IsWet()
-			local item = SpawnPrefab("waxpaper")
+			local item = GLOBAL.SpawnPrefab("waxpaper")
 			if item then
 				if item.components.inventoryitem then
 					item.components.inventoryitem:InheritMoisture(moisture, iswet)
@@ -127,7 +124,7 @@ AddPrefabPostInit("bundle", function(inst)
 					end
 				end
 			end
-			SpawnPrefab("bundle_unwrap").Transform:SetPosition(pos:Get())
+			GLOBAL.SpawnPrefab("bundle_unwrap").Transform:SetPosition(pos:Get())
 		end
 		if doer and doer.SoundEmitter then
 			doer.SoundEmitter:PlaySound(inst.skin_wrap_sound or "dontstarve/common/together/packaged")

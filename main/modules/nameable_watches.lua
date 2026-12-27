@@ -1,10 +1,8 @@
-local AddAction = AddAction
-local AddComponentAction = AddComponentAction
-local AddPrefabPostInit = AddPrefabPostInit
-local AddStategraphState = AddStategraphState
-local AddStategraphActionHandler = AddStategraphActionHandler
 local localize_description = GetModConfigData("LOCALIZEDESC")
-GLOBAL.setfenv(1, GLOBAL)
+local FRAMES = GLOBAL.FRAMES
+local STRINGS = GLOBAL.STRINGS
+local State = GLOBAL.State
+local TimeEvent = GLOBAL.TimeEvent
 
 local writeables = require("writeables")
 
@@ -17,18 +15,18 @@ local data = {
 	prompt = "",
 	animbank = "ui_board_5x3",
 	animbuild = "ui_board_5x3",
-	menuoffset = Vector3(6, -70, 0),
+	menuoffset = GLOBAL.Vector3(6, -70, 0),
 
 	cancelbtn = {
 		text = STRINGS.BEEFALONAMING.MENU.CANCEL,
 		cb = nil,
-		control = CONTROL_CANCEL,
+		control = GLOBAL.CONTROL_CANCEL,
 	},
 
 	acceptbtn = {
 		text = STRINGS.BEEFALONAMING.MENU.ACCEPT,
 		cb = nil,
-		control = CONTROL_ACCEPT,
+		control = GLOBAL.CONTROL_ACCEPT,
 	},
 }
 
@@ -46,7 +44,7 @@ function RecallMark:Copy(rhs, ...)
 	return Copy(self, rhs, ...)
 end
 
-local RENAME_WATCH = Action({ mount_valid = true })
+local RENAME_WATCH = GLOBAL.Action({ mount_valid = true })
 
 RENAME_WATCH.id = "RENAME_WATCH"
 
@@ -71,7 +69,7 @@ AddAction(RENAME_WATCH)
 
 AddComponentAction("USEITEM", "drawingtool", function(inst, doer, target, actions, right)
 	if SUPPORTED_WATCHES[target.prefab] and target.watch_record_name then
-		table.insert(actions, ACTIONS.RENAME_WATCH)
+		table.insert(actions, GLOBAL.ACTIONS.RENAME_WATCH)
 	end
 end)
 
@@ -100,14 +98,14 @@ local states = {
 		},
 
 		events = {
-			EventHandler("end_rename_watch", function(inst, data)
+			GLOBAL.EventHandler("end_rename_watch", function(inst, data)
 				inst.sg.statemem.chain_end = true
 				inst.sg:GoToState("rename_watch_pst", data)
 			end),
 		},
 
 		onupdate = function(inst)
-			if inst.sg.statemem.target and not CanEntitySeeTarget(inst, inst.sg.statemem.target) then
+			if inst.sg.statemem.target and not GLOBAL.CanEntitySeeTarget(inst, inst.sg.statemem.target) then
 				inst.sg:GoToState("idle", true)
 			end
 		end,
@@ -117,7 +115,7 @@ local states = {
 			if not inst.sg.statemem.chain_end then
 				inst.AnimState:PlayAnimation("reading_pst")
 				if inst.sg.statemem.tool_prefab then
-					inst.components.inventory:GiveItem(SpawnPrefab(inst.sg.statemem.tool_prefab), nil, inst:GetPosition())
+					inst.components.inventory:GiveItem(GLOBAL.SpawnPrefab(inst.sg.statemem.tool_prefab), nil, inst:GetPosition())
 				end
 				local target = inst.sg.statemem.target
 				if target and target:IsValid() and target.components.writeable then
@@ -146,11 +144,11 @@ local states = {
 			inst.sg:RemoveStateTag("busy")
 			inst.SoundEmitter:KillSound("make")
 			inst.AnimState:PlayAnimation("build_pst")
-			inst.sg.statemem.cb(unpack(inst.sg.statemem.params))
+			inst.sg.statemem.cb(GLOBAL.unpack(inst.sg.statemem.params))
 		end,
 
 		events = {
-			EventHandler("animqueueover", function(inst)
+			GLOBAL.EventHandler("animqueueover", function(inst)
 				if inst.AnimState:AnimDone() then
 					inst.sg:GoToState("idle")
 				end
@@ -191,7 +189,7 @@ local state_client = State({
 	end,
 })
 
-local handler = ActionHandler(RENAME_WATCH, "rename_watch")
+local handler = GLOBAL.ActionHandler(RENAME_WATCH, "rename_watch")
 AddStategraphActionHandler("wilson", handler)
 AddStategraphActionHandler("wilson_client", handler)
 
@@ -206,7 +204,7 @@ local function OnWritten(inst, text)
 end
 
 local function WatchPostInit(inst)
-	inst.watch_record_name = net_string(inst.GUID, "watch_record_name")
+	inst.watch_record_name = GLOBAL.net_string(inst.GUID, "watch_record_name")
 	if localize_description then
 		inst.drawnameoverride = STRINGS.NAMES[string.upper(inst.prefab)]
 	end
@@ -224,7 +222,7 @@ local function WatchPostInit(inst)
 		end
 	end
 
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 
@@ -235,7 +233,7 @@ local function WatchPostInit(inst)
 	inst.components.writeable:SetAutomaticDescriptionEnabled(false)
 	local Write = inst.components.writeable.Write
 	inst.components.writeable.Write = function(self, doer, text, ...)
-		if self.writer == doer and doer and doer.sg and doer.sg.currentstate.name == "rename_watch" and (text == nil or text:utf8len() <= MAX_WRITEABLE_LENGTH) then
+		if self.writer == doer and doer and doer.sg and doer.sg.currentstate.name == "rename_watch" and (text == nil or text:utf8len() <= GLOBAL.MAX_WRITEABLE_LENGTH) then
 			if text == nil then
 				doer.sg:GoToState("idle", true)
 			else

@@ -1,4 +1,4 @@
-GLOBAL.setfenv(1, GLOBAL)
+local InventoryProxy = GLOBAL.InventoryProxy
 
 local FREE_SKINS = {
 	wilson_none = true,
@@ -20,21 +20,21 @@ local FREE_SKINS = {
 
 local function WithAllCharacterSkinBases(fn)
 	return function(...)
-		local get_character_skin_bases = GetCharacterSkinBases
-		GetCharacterSkinBases = function()
+		local get_character_skin_bases = GLOBAL.GetCharacterSkinBases
+		GLOBAL.GetCharacterSkinBases = function()
 			local skins = {}
-			for _, character in ipairs(GetActiveCharacterList()) do
-				shallowcopy(get_character_skin_bases(character), skins)
+			for _, character in ipairs(GLOBAL.GetActiveCharacterList()) do
+				GLOBAL.shallowcopy(get_character_skin_bases(character), skins)
 			end
 			return skins
 		end
 		local ret = { fn(...) }
-		GetCharacterSkinBases = get_character_skin_bases
-		return unpack(ret)
+		GLOBAL.GetCharacterSkinBases = get_character_skin_bases
+		return GLOBAL.unpack(ret)
 	end
 end
 
-if TheNet:GetIsServer() then
+if GLOBAL.TheNet:GetIsServer() then
 	local check_client_ownership = InventoryProxy.CheckClientOwnership
 	function InventoryProxy:CheckClientOwnership(userid, skin_name, ...)
 		if FREE_SKINS[skin_name] then
@@ -43,23 +43,23 @@ if TheNet:GetIsServer() then
 		return check_client_ownership(self, userid, skin_name, ...)
 	end
 
-	local validate_spawn_prefab_request = ValidateSpawnPrefabRequest
-	function ValidateSpawnPrefabRequest(...)
-		local REAL_PREFAB_SKINS = deepcopy(PREFAB_SKINS)
-		local characterlist = GetActiveCharacterList()
+	local validate_spawn_prefab_request = GLOBAL.ValidateSpawnPrefabRequest
+	function GLOBAL.ValidateSpawnPrefabRequest(...)
+		local REAL_PREFAB_SKINS = GLOBAL.deepcopy(GLOBAL.PREFAB_SKINS)
+		local characterlist = GLOBAL.GetActiveCharacterList()
 		for _, character in ipairs(characterlist) do
-			if PREFAB_SKINS[character] then
+			if GLOBAL.PREFAB_SKINS[character] then
 				for _, _character in ipairs(characterlist) do
 					if REAL_PREFAB_SKINS[_character] then
 						for _, skin in ipairs(REAL_PREFAB_SKINS[_character]) do
-							table.insert(PREFAB_SKINS[character], skin)
+							table.insert(GLOBAL.PREFAB_SKINS[character], skin)
 						end
 					end
 				end
 			end
 		end
 		local prefab, skin, body, hand, legs, feet = validate_spawn_prefab_request(...)
-		PREFAB_SKINS = REAL_PREFAB_SKINS
+		GLOBAL.PREFAB_SKINS = REAL_PREFAB_SKINS
 		return prefab, skin, body, hand, legs, feet
 	end
 
@@ -85,7 +85,7 @@ if TheNet:GetIsServer() then
 			base_skin = self.skin_data[skintype] or self.skin_data["normal_skin"] or default_build or self.inst.prefab
 		end
 
-		SetSkinsOnAnim(self.inst.AnimState, self.inst.prefab, base_skin, self.clothing, self.monkey_curse, skintype, default_build)
+		GLOBAL.SetSkinsOnAnim(self.inst.AnimState, self.inst.prefab, base_skin, self.clothing, self.monkey_curse, skintype, default_build)
 
 		if self.base_change_cb ~= nil then
 			self.base_change_cb()
@@ -95,7 +95,7 @@ if TheNet:GetIsServer() then
 	end
 end
 
-if not TheNet:IsDedicated() then
+if not GLOBAL.TheNet:IsDedicated() then
 	local check_ownership = InventoryProxy.CheckOwnership
 	function InventoryProxy:CheckOwnership(skin_name, ...)
 		if FREE_SKINS[skin_name] then
@@ -114,8 +114,8 @@ if not TheNet:IsDedicated() then
 
 	ClothingExplorerPanel._BuildItemExplorer = WithAllCharacterSkinBases(ClothingExplorerPanel._BuildItemExplorer)
 
-	local get_affinity_filter_for_hero = GetAffinityFilterForHero
-	function GetAffinityFilterForHero(herocharacter, ...)
+	local get_affinity_filter_for_hero = GLOBAL.GetAffinityFilterForHero
+	function GLOBAL.GetAffinityFilterForHero(herocharacter, ...)
 		local AffinityFilter = get_affinity_filter_for_hero(herocharacter, ...)
 		return function(item_key, ...)
 			if string.sub(item_key, -5) == "_none" and string.sub(item_key, 1, -6) ~= herocharacter then

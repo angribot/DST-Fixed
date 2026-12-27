@@ -1,11 +1,9 @@
-GLOBAL.setfenv(1, GLOBAL)
-
 local NUM_BASIC_ORNAMENT = 12
 local muted_loot_prefabs = {}
 for i = 1, NUM_BASIC_ORNAMENT do
 	muted_loot_prefabs["winter_ornament_plain" .. tostring(i)] = true
 end
-for i = 1, NUM_WINTERFOOD do
+for i = 1, GLOBAL.NUM_WINTERFOOD do
 	muted_loot_prefabs["winter_food" .. tostring(i)] = true
 end
 

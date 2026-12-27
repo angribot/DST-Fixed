@@ -1,9 +1,9 @@
-local AddClassPostConstruct = AddClassPostConstruct
-local AddPrefabPostInit = AddPrefabPostInit
-local AddPlayerPostInit = AddPlayerPostInit
-local AddSimPostInit = AddSimPostInit
 local namespace = modname .. ".localize_description"
-GLOBAL.setfenv(1, GLOBAL)
+local STRINGS = GLOBAL.STRINGS
+local getmetatable = GLOBAL.getmetatable
+local json = GLOBAL.json
+local setfenv = GLOBAL.setfenv
+local setmetatable = GLOBAL.setmetatable
 
 local function Lookup(path)
 	local value = STRINGS
@@ -11,7 +11,7 @@ local function Lookup(path)
 		if type(value) ~= "table" then
 			return
 		end
-		value = value[tonumber(key) or key]
+		value = value[GLOBAL.tonumber(key) or key]
 	end
 	if type(value) == "string" then
 		return value
@@ -30,7 +30,7 @@ local function DisplayName(key, template)
 			return name .. " " .. STRINGS.NAMES.BLUEPRINT
 		end
 		local fmt = STRINGS.NAMES[template]
-		return fmt and subfmt(fmt, { item = name, food = name }) or nil
+		return fmt and GLOBAL.subfmt(fmt, { item = name, food = name }) or nil
 	end
 	return name
 end
@@ -40,7 +40,7 @@ local function LegacyName(name)
 	if not payload then
 		return
 	end
-	local ok, data = pcall(json.decode, payload)
+	local ok, data = GLOBAL.pcall(json.decode, payload)
 	if not ok or type(data) ~= "table" then
 		return
 	end
@@ -184,8 +184,8 @@ end
 
 local function AddLabel(inst, field, event)
 	return {
-		key = net_string(inst.GUID, field .. ".key", event),
-		template = net_string(inst.GUID, field .. ".template", event),
+		key = GLOBAL.net_string(inst.GUID, field .. ".key", event),
+		template = GLOBAL.net_string(inst.GUID, field .. ".template", event),
 	}
 end
 
@@ -202,7 +202,7 @@ end
 local NamedReplica = require("components/named_replica")
 local SetName = NamedReplica.SetName
 function NamedReplica:SetName(name, author)
-	if TheWorld.ismastersim then
+	if GLOBAL.TheWorld.ismastersim then
 		SetLabel(self.fixed_label, NameForReplica(self.inst, name, author))
 	end
 	return SetName(self, name, author)
@@ -217,7 +217,7 @@ end
 
 AddClassPostConstruct("components/named_replica", function(self, inst)
 	self.fixed_label = AddLabel(inst, "fixed.name", "namedirty")
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		inst:ListenForEvent("namedirty", OnNameDirty)
 	end
 end)
@@ -257,11 +257,11 @@ local function DrawingPostInit(inst)
 		local item = ReadLabel(inst.fixed_drawing)
 		if item then
 			local template = inst.prefab == "decor_pictureframe" and STRINGS.NAMES.DECOR_PICTUREFRAME_DRAWN or STRINGS.NAMES.MINISIGN_DRAWN
-			return subfmt(template, { item = item })
+			return GLOBAL.subfmt(template, { item = item })
 		end
 		return displaynamefn(inst)
 	end
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 
@@ -309,11 +309,11 @@ local function DrawingPostInit(inst)
 		deployable.ondeploy = function(inst, ...)
 			local function OnSpawn(_, sign)
 				if sign.prefab == "minisign" then
-					inst:RemoveEventCallback("entity_spawned", OnSpawn, TheWorld)
+					inst:RemoveEventCallback("entity_spawned", OnSpawn, GLOBAL.TheWorld)
 					CopyDrawing(inst, sign)
 				end
 			end
-			inst:ListenForEvent("entity_spawned", OnSpawn, TheWorld)
+			inst:ListenForEvent("entity_spawned", OnSpawn, GLOBAL.TheWorld)
 			return ondeploy(inst, ...)
 		end
 	end
@@ -366,9 +366,9 @@ local function Render(text)
 			end
 		end
 		if text.fmt then
-			return string.format(template, unpack(args))
+			return string.format(template, GLOBAL.unpack(args))
 		end
-		return subfmt(template, args)
+		return GLOBAL.subfmt(template, args)
 	end
 	local left, right = Render(text[1]), Render(text[2])
 	if left and right then
@@ -378,13 +378,13 @@ end
 
 local function ReadMessage(payload)
 	local data = json.decode(payload)
-	local ok, message = pcall(Render, data.text)
+	local ok, message = GLOBAL.pcall(Render, data.text)
 	return ok and message or data.fallback, data
 end
 
 -- Vanilla networking.lua:Networking_Talk (765779): calls Say without rebroadcasting, but discards noanim and force
 AddClientModRPCHandler(namespace, "Speech", function(inst, payload)
-	if inst and inst.components.talker and not TheWorld.ismastersim then
+	if inst and inst.components.talker and not GLOBAL.TheWorld.ismastersim then
 		local message, data = ReadMessage(payload)
 		inst.components.talker:Say(message, data.duration, data.noanim, data.force, true, nil, data.context)
 	end
@@ -392,29 +392,29 @@ end)
 
 local function ShowAnnouncement(payload)
 	local message, data = ReadMessage(payload)
-	Networking_Announcement(message, data.colour, data.category)
+	GLOBAL.Networking_Announcement(message, data.colour, data.category)
 end
 
 AddClientModRPCHandler(namespace, "Announcement", function(payload)
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		ShowAnnouncement(payload)
 	end
 end)
 
 local function AnnounceHere(payload)
-	if not TheNet:IsDedicated() then
+	if not GLOBAL.TheNet:IsDedicated() then
 		ShowAnnouncement(payload)
 	end
-	SendModRPCToClient(GetClientModRPC(namespace, "Announcement"), nil, payload)
+	GLOBAL.SendModRPCToClient(GLOBAL.GetClientModRPC(namespace, "Announcement"), nil, payload)
 end
 
 AddShardModRPCHandler(namespace, "Announcement", function(shard, payload)
-	if tostring(shard) ~= TheShard:GetShardId() then
+	if tostring(shard) ~= GLOBAL.TheShard:GetShardId() then
 		AnnounceHere(payload)
 	end
 end)
 
-if not TheNet:GetIsServer() then
+if not GLOBAL.TheNet:GetIsServer() then
 	return
 end
 
@@ -436,7 +436,7 @@ end
 local function Announce(text, message, colour, category)
 	local payload = json.encode({ text = text, fallback = message, colour = colour, category = category })
 	AnnounceHere(payload)
-	SendModRPCToShard(GetShardModRPC(namespace, "Announcement"), nil, payload)
+	GLOBAL.SendModRPCToShard(GLOBAL.GetShardModRPC(namespace, "Announcement"), nil, payload)
 end
 
 local function KeyTree(strings, prefix)
@@ -474,9 +474,9 @@ local speech = setmetatable({
 	STRINGS = KeyTree(STRINGS, ""),
 	type = TextType,
 	table = setmetatable({ concat = Join }, { __index = table }),
-}, { __index = _G })
-setfenv(loadfile("scripts/stringutil.lua"), speech)()
-speech.GetSpecialCharacterString = GetSpecialCharacterString
+}, { __index = GLOBAL })
+setfenv(GLOBAL.loadfile("scripts/stringutil.lua"), speech)()
+speech.GetSpecialCharacterString = GLOBAL.GetSpecialCharacterString
 speech.subfmt = Substitute
 speech.string = setmetatable({ format = Format }, { __index = string })
 
@@ -485,7 +485,7 @@ local function Speakable(inst, text, ...)
 		local message = Render(text)
 		local talker = type(inst) == "table" and inst.components.talker
 		if talker and message then
-			local tick = GetTick()
+			local tick = GLOBAL.GetTick()
 			if talker.fixed_tick ~= tick then
 				talker.fixed_tick = tick
 				talker.fixed_lines = {}
@@ -498,15 +498,15 @@ local function Speakable(inst, text, ...)
 	return mt and mt.source or text, ...
 end
 
-function GetString(inst, ...)
+function GLOBAL.GetString(inst, ...)
 	return Speakable(inst, speech.GetString(inst, ...))
 end
 
-function GetDescription(inst, ...)
+function GLOBAL.GetDescription(inst, ...)
 	return Speakable(inst, speech.GetDescription(inst, ...))
 end
 
-function GetActionFailString(inst, ...)
+function GLOBAL.GetActionFailString(inst, ...)
 	return Speakable(inst, speech.GetActionFailString(inst, ...))
 end
 
@@ -517,7 +517,7 @@ local function Inspect(fn)
 	end
 end
 
-GetPlayerDeathDescription = Inspect(GetPlayerDeathDescription)
+GLOBAL.GetPlayerDeathDescription = Inspect(GLOBAL.GetPlayerDeathDescription)
 
 local function InspectPostInit(inst)
 	local inspectable = inst.components.inspectable
@@ -700,11 +700,13 @@ local function SpokenText(talker, message)
 	end
 end
 
+local NetworkProxy = GLOBAL.NetworkProxy
+
 -- Vanilla components/talker.lua:sayfn (765779): only broadcasts accepted lines, after choosing their duration and before the local word filter
 local NetTalker = NetworkProxy.Talker
 function NetworkProxy:Talker(message, entity, duration, context, author)
-	if not author and (not context or context == TEXT_FILTER_CTX_GAME or context == TEXT_FILTER_CTX_UNKNOWN) then
-		local inst = Ents[entity:GetGUID()]
+	if not author and (not context or context == GLOBAL.TEXT_FILTER_CTX_GAME or context == GLOBAL.TEXT_FILTER_CTX_UNKNOWN) then
+		local inst = GLOBAL.Ents[entity:GetGUID()]
 		local talker = inst and inst.components.talker
 		local text = talker and SpokenText(talker, message)
 		if text then
@@ -717,7 +719,7 @@ function NetworkProxy:Talker(message, entity, duration, context, author)
 				noanim = task and task.fixed_noanim,
 				force = task and task.fixed_force,
 			})
-			SendModRPCToClient(GetClientModRPC(namespace, "Speech"), nil, inst, payload)
+			GLOBAL.SendModRPCToClient(GLOBAL.GetClientModRPC(namespace, "Speech"), nil, inst, payload)
 			return
 		end
 	end
@@ -725,8 +727,8 @@ function NetworkProxy:Talker(message, entity, duration, context, author)
 end
 
 require("widgets/eventannouncer")
-local Death = setfenv(GetNewDeathAnnouncementString, speech)
-local Resurrection = setfenv(GetNewRezAnnouncementString, speech)
+local Death = setfenv(GLOBAL.GetNewDeathAnnouncementString, speech)
+local Resurrection = setfenv(GLOBAL.GetNewRezAnnouncementString, speech)
 
 local function PrepareAnnouncement(inst, text)
 	if getmetatable(text) ~= text_mt then
@@ -737,11 +739,11 @@ local function PrepareAnnouncement(inst, text)
 	return message
 end
 
-function GetNewDeathAnnouncementString(inst, ...)
+function GLOBAL.GetNewDeathAnnouncementString(inst, ...)
 	return PrepareAnnouncement(inst, Death(inst, ...))
 end
 
-function GetNewRezAnnouncementString(inst, source)
+function GLOBAL.GetNewRezAnnouncementString(inst, source)
 	if not inst or not source then
 		return ""
 	end
@@ -756,7 +758,7 @@ end
 
 local function PlayerAnnouncement(original, category)
 	return function(self, message, entity, ...)
-		local inst = Ents[entity:GetGUID()]
+		local inst = GLOBAL.Ents[entity:GetGUID()]
 		local pending = inst and inst.fixed_announcement
 		if pending and pending.message == message then
 			inst.fixed_announcement = nil
@@ -781,7 +783,7 @@ local announcements = {
 }
 local NetAnnounce = NetworkProxy.Announce
 function NetworkProxy:Announce(message, ...)
-	if select("#", ...) == 0 then
+	if GLOBAL.select("#", ...) == 0 then
 		for _, path in ipairs(announcements) do
 			local text = Lookup(path) == message and Key(path) or MatchTemplate(Key(path), message)
 			if text then

@@ -1,6 +1,3 @@
-local AddPrefabPostInit = AddPrefabPostInit
-GLOBAL.setfenv(1, GLOBAL)
-
 local remove_table = {
 	seeds = TUNING.PERISH_SUPERSLOW,
 	lightbulb = TUNING.PERISH_FAST,

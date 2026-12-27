@@ -1,7 +1,3 @@
-local AddComponentAction = AddComponentAction
-local AddShardModRPCHandler = AddShardModRPCHandler
-GLOBAL.setfenv(1, GLOBAL)
-
 local RPC_NAMESPACE = "summon_magic"
 local CAN_SUMMON_HAND_ITEMS = {
 	["cane"] = true,
@@ -10,27 +6,27 @@ local CAN_SUMMON_HAND_ITEMS = {
 }
 
 AddShardModRPCHandler(RPC_NAMESPACE, "Summon", function(shardid, summoner_id, x, z)
-	for _, player in ipairs(AllPlayers) do
+	for _, player in ipairs(GLOBAL.AllPlayers) do
 		if player:IsValid() then
-			local hand_item = player.components.inventory:GetEquippedItem(EQUIPSLOTS.HANDS)
+			local hand_item = player.components.inventory:GetEquippedItem(GLOBAL.EQUIPSLOTS.HANDS)
 			if hand_item and CAN_SUMMON_HAND_ITEMS[hand_item.prefab] then
-				TheWorld:PushEvent("ms_playerdespawnandmigrate", {
+				GLOBAL.TheWorld:PushEvent("ms_playerdespawnandmigrate", {
 					player = player,
 					worldid = shardid,
 					x = x,
 					y = 0,
 					z = z,
 				})
-				SendModRPCToShard(SHARD_MOD_RPC[RPC_NAMESPACE]["Feedback"], shardid, summoner_id, "Hahahaha")
+				GLOBAL.SendModRPCToShard(SHARD_MOD_RPC[RPC_NAMESPACE]["Feedback"], shardid, summoner_id, "Hahahaha")
 				return
 			end
 		end
 	end
-	SendModRPCToShard(SHARD_MOD_RPC[RPC_NAMESPACE]["Feedback"], shardid, summoner_id, "nope")
+	GLOBAL.SendModRPCToShard(SHARD_MOD_RPC[RPC_NAMESPACE]["Feedback"], shardid, summoner_id, "nope")
 end)
 
 AddShardModRPCHandler(RPC_NAMESPACE, "Feedback", function(shardid, summoner_id, str)
-	for _, player in ipairs(AllPlayers) do
+	for _, player in ipairs(GLOBAL.AllPlayers) do
 		if player.userid == summoner_id then
 			player.components.talker:Say(str)
 			return
@@ -43,15 +39,15 @@ local function IsSummonStaff(inst)
 end
 
 AddComponentAction("EQUIPPED", "spellcaster", function(inst, doer, target, actions, right)
-	if right and IsSummonStaff(inst) and not inst:HasTag("nomagiccast") and not TheWorld:HasTag("cave") and target:HasTag("telebase") then
-		table.insert(actions, ACTIONS.CASTSPELL)
+	if right and IsSummonStaff(inst) and not inst:HasTag("nomagiccast") and not GLOBAL.TheWorld:HasTag("cave") and target:HasTag("telebase") then
+		table.insert(actions, GLOBAL.ACTIONS.CASTSPELL)
 	end
 end)
 
 local function can_summon_to(caster, target)
-	return table.contains(AllPlayers, caster)
-		and not TheWorld:HasTag("cave")
-		and TheShard:GetSecondaryShardPlayerCounts(USERFLAGS.IS_GHOST) > 0
+	return table.contains(GLOBAL.AllPlayers, caster)
+		and not GLOBAL.TheWorld:HasTag("cave")
+		and GLOBAL.TheShard:GetSecondaryShardPlayerCounts(GLOBAL.USERFLAGS.IS_GHOST) > 0
 		and target
 		and target:HasTag("telebase")
 		and target.canteleto
@@ -59,7 +55,7 @@ local function can_summon_to(caster, target)
 end
 
 local function GetFirstShardID()
-	for id in pairs(Shard_GetConnectedShards()) do
+	for id in pairs(GLOBAL.Shard_GetConnectedShards()) do
 		return id
 	end
 end
@@ -85,7 +81,7 @@ stafffns.purple = function(inst, ...)
 		local worldid = GetFirstShardID()
 		if worldid and can_summon_to(caster, target) then
 			local x, _, z = target.Transform:GetWorldPosition()
-			SendModRPCToShard(SHARD_MOD_RPC[RPC_NAMESPACE]["Summon"], worldid, caster.userid, x, z)
+			GLOBAL.SendModRPCToShard(SHARD_MOD_RPC[RPC_NAMESPACE]["Summon"], worldid, caster.userid, x, z)
 
 			-- Vanilla prefabs/staff_common.lua:teleport_start (768736): discharges a corrupted King's Staff, else spends a use
 			if staff.components.rechargeable and staff.dodischarge then
@@ -95,10 +91,10 @@ stafffns.purple = function(inst, ...)
 			end
 			-- Vanilla prefabs/staff_common.lua:teleport_start (768736): notlightningteleport swaps lightning and rain for a portal fx
 			if staff.notlightningteleport then
-				SpawnPrefab("atrium_portal_fx").Transform:SetPosition(x, 0, z)
+				GLOBAL.SpawnPrefab("atrium_portal_fx").Transform:SetPosition(x, 0, z)
 			else
-				TheWorld:PushEvent("ms_sendlightningstrike", Vector3(x, 0, z))
-				TheWorld:PushEvent("ms_deltamoisture", TUNING.TELESTAFF_MOISTURE)
+				GLOBAL.TheWorld:PushEvent("ms_sendlightningstrike", GLOBAL.Vector3(x, 0, z))
+				GLOBAL.TheWorld:PushEvent("ms_deltamoisture", TUNING.TELESTAFF_MOISTURE)
 			end
 
 			if caster.components.sanity then

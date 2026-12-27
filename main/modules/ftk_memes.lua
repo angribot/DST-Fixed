@@ -1,7 +1,4 @@
-local AddPrefabPostInit = AddPrefabPostInit
-local AddSimPostInit = AddSimPostInit
-local AddStategraphPostInit = AddStategraphPostInit
-GLOBAL.setfenv(1, GLOBAL)
+local STRINGS = GLOBAL.STRINGS
 
 local STILL_ALIVE_EN = "STILL ALIVE!"
 local STILL_ALIVE_ZH = "仍然活着！"
@@ -25,9 +22,9 @@ local function check_added(t, loot)
 end
 
 local function insert_loottable(prefab, loot, chance)
-	local loottable = LootTables[prefab]
+	local loottable = GLOBAL.LootTables[prefab]
 	if not check_added(loottable, loot) then
-		table.insert(LootTables[prefab], { loot, chance })
+		table.insert(GLOBAL.LootTables[prefab], { loot, chance })
 	end
 end
 
@@ -35,7 +32,7 @@ AddSimPostInit(function()
 	insert_loottable("penguin", "lightninggoathorn", 0.02)
 	insert_loottable("mutated_penguin", "lightninggoathorn", 0.02)
 
-	if CHINESE_CODES[LanguageTranslator.defaultlang] then
+	if CHINESE_CODES[GLOBAL.LanguageTranslator.defaultlang] then
 		STRINGS.UI.NOTIFICATION.LEFTGAME = "%s 已断开连接。"
 		STRINGS.CHARACTERS.GENERIC.ANNOUNCE_STILLALIVE = STILL_ALIVE_ZH
 		STRINGS.NAMES.BOOK_WETNESS = "极水之卷"
@@ -50,10 +47,10 @@ local function announce_still_alive(inst, force)
 	if not inst.components.talker then
 		inst:AddComponent("talker")
 	end
-	inst.components.talker:Say(GetString(inst, "ANNOUNCE_STILLALIVE"), 4, nil, force)
+	inst.components.talker:Say(GLOBAL.GetString(inst, "ANNOUNCE_STILLALIVE"), 4, nil, force)
 end
 
-local still_alive_event = TimeEvent(3 * FRAMES, announce_still_alive)
+local still_alive_event = GLOBAL.TimeEvent(3 * GLOBAL.FRAMES, announce_still_alive)
 AddStategraphPostInit("wilson", function(self)
 	local timeline = self.states["amulet_rebirth"].timeline
 	for i, v in ipairs(timeline) do
@@ -68,7 +65,7 @@ AddPrefabPostInit("klaus", function(inst)
 	if not inst.components.talker then
 		inst:AddComponent("talker")
 	end
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		local Say = inst.components.talker.Say
 		inst.components.talker.Say = function(self, script, time, noanim, force, ...)
 			-- Vanilla networking.lua:Networking_Talk (765779): drops force when forwarding speech to the client

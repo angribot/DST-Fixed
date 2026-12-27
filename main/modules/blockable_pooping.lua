@@ -1,7 +1,3 @@
-local AddPrefabPostInit = AddPrefabPostInit
-local AddSimPostInit = AddSimPostInit
-GLOBAL.setfenv(1, GLOBAL)
-
 local BUNG_PREFAB = "trinket_8"
 
 local __dummy = function() end
@@ -25,7 +21,7 @@ local function on_trade(inst, data)
 end
 
 local function post_init(inst)
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 
@@ -66,7 +62,7 @@ end
 local UpvalueUtil = require("upvalueutil")
 AddSimPostInit(function()
 	-- Vanilla prefabs/beefaloherd.lua:SpawnableParent (763928): copy that skips members plugged with a Hardened Rubber Bung
-	UpvalueUtil.SetUpvalue(Prefabs["beefaloherd"].fn, "OnSpawned.SpawnableParent", function(inst)
+	UpvalueUtil.SetUpvalue(GLOBAL.Prefabs["beefaloherd"].fn, "OnSpawned.SpawnableParent", function(inst)
 		for member in pairs(inst.components.herd.members) do
 			if not member.no_periodicspawn then
 				if member.components.domesticatable == nil or (member.components.domesticatable:IsDomesticated() == false and member.components.rideable:GetRider() == nil) then

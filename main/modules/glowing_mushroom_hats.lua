@@ -1,6 +1,3 @@
-local AddPrefabPostInit = AddPrefabPostInit
-GLOBAL.setfenv(1, GLOBAL)
-
 local function add_prefab_post_init(colour, colour_light)
 	AddPrefabPostInit(colour .. "_mushroomhat", function(inst)
 		if inst.components.equippable then
@@ -25,11 +22,11 @@ local function add_prefab_post_init(colour, colour_light)
 				end
 
 				if inst._light == nil or not inst._light:IsValid() then
-					inst._light = SpawnPrefab("lanternlight")
+					inst._light = GLOBAL.SpawnPrefab("lanternlight")
 					inst._light.Light:SetFalloff(0.5)
 					inst._light.Light:SetIntensity(0.8)
 					inst._light.Light:SetRadius(1)
-					inst._light.Light:SetColour(unpack(colour_light))
+					inst._light.Light:SetColour(GLOBAL.unpack(colour_light))
 				end
 
 				inst._light.entity:SetParent(owner.entity)

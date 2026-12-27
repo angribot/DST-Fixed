@@ -1,6 +1,3 @@
-local AddStategraphPostInit = AddStategraphPostInit
-GLOBAL.setfenv(1, GLOBAL)
-
 -- Vanilla stategraphs/SGwilson.lua:abandon_ship_pre (763928): has no onexit, so an interruption such as armor breaking leaves the plank mounted and unusable
 AddStategraphPostInit("wilson", function(self)
 	self.states["abandon_ship_pre"].onexit = function(inst)

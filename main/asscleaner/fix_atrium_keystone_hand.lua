@@ -1,12 +1,9 @@
-local AddPrefabPostInit = AddPrefabPostInit
-GLOBAL.setfenv(1, GLOBAL)
-
 -- Vanilla prefabs/atrium_gate.lua:OnPlayerFar (763928): the only place that clears inst.players and cancels charlie_hand_keystone_task
 -- Vanilla components/playerprox.lua:AllPlayers (763928): drops removed players without calling onfar
 -- Vanilla prefabs/charlie_hand.lua:Initialize (763928): moves the hand before spawning its arm, and the keystone hand removes itself on sleep
 
 AddPrefabPostInit("atrium_gate", function(inst)
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 
@@ -33,7 +30,7 @@ AddPrefabPostInit("atrium_gate", function(inst)
 end)
 
 AddPrefabPostInit("charlie_hand_keystone", function(inst)
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 

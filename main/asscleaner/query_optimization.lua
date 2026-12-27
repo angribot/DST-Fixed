@@ -1,7 +1,3 @@
-local AddComponentPostInit = AddComponentPostInit
-local AddPrefabPostInit = AddPrefabPostInit
-GLOBAL.setfenv(1, GLOBAL)
-
 local UpvalueUtil = require("upvalueutil")
 
 -- Vanilla prefabs/storage_robot_common.lua:FindItemToPickupAndStore (763928): runs FindContainerWithItem for each item on the ground
@@ -32,7 +28,7 @@ local function PatchStorageRobotSearch()
 			local x, y, z = StorageRobotCommon.GetSpawnPoint(inst):Get()
 			local platform = inst:GetCurrentPlatform()
 			local containers = {}
-			local ents = TheSim:FindEntities(x, y, z, TUNING.STORAGE_ROBOT_WORK_RADIUS, CONTAINER_MUST_TAGS, CONTAINER_CANT_TAGS)
+			local ents = GLOBAL.TheSim:FindEntities(x, y, z, TUNING.STORAGE_ROBOT_WORK_RADIUS, CONTAINER_MUST_TAGS, CONTAINER_CANT_TAGS)
 			for _, ent in ipairs(ents) do
 				if IsStorageContainer(ent, platform) then
 					table.insert(containers, ent)
@@ -82,7 +78,7 @@ end
 -- Vanilla components/temperature.lua:Temperature:OnUpdate (763928): calls GetTemperatureAtXZ every frame, even for sleeping or stored Thermal Stones
 -- Vanilla prefabs/heatrock.lua:TemperatureChange (763928): looks up the temperature at the same point again on each temperaturedelta
 local function PatchTemperatureLookup()
-	local overriders = UpvalueUtil.GetUpvalue(GetTemperatureAtXZ, "_overriders")
+	local overriders = UpvalueUtil.GetUpvalue(GLOBAL.GetTemperatureAtXZ, "_overriders")
 
 	-- Vanilla components/temperatureoverrider.lua:GetTemperatureAtXZ (763928): copy with GetDistanceSqToPoint and math2d.DistSq inlined
 	local function LookupTemperatureAtXZ(x, z)
@@ -102,8 +98,8 @@ local function PatchTemperatureLookup()
 		end
 
 		return (closest_ent and closest_ent.components.temperatureoverrider:GetTemperature())
-			or (TheWorld.net.components.fumarolelocaltemperature and TheWorld.net.components.fumarolelocaltemperature:GetTemperatureAtXZ(x, z))
-			or TheWorld.state.temperature
+			or (GLOBAL.TheWorld.net.components.fumarolelocaltemperature and GLOBAL.TheWorld.net.components.fumarolelocaltemperature:GetTemperatureAtXZ(x, z))
+			or GLOBAL.TheWorld.state.temperature
 	end
 
 	local in_temperature_update = false
@@ -113,7 +109,7 @@ local function PatchTemperatureLookup()
 		last_x, last_z, last_temperature = nil, nil, nil
 	end
 
-	function GetTemperatureAtXZ(x, z)
+	function GLOBAL.GetTemperatureAtXZ(x, z)
 		if in_temperature_update and x == last_x and z == last_z then
 			return last_temperature
 		end
@@ -144,7 +140,7 @@ local STATIC_ICON_TARGETS = {
 }
 
 AddPrefabPostInit("globalmapicon", function(inst)
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 
@@ -192,7 +188,7 @@ local function HealthSyncerOnEntityWake(self)
 end
 
 AddComponentPostInit("healthsyncer", function(self, inst)
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 

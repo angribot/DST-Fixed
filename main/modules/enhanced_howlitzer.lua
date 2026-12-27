@@ -1,19 +1,15 @@
 table.insert(PrefabFiles, "moonglass_blow_proj")
 
-local AddPrefabPostInit = AddPrefabPostInit
-local AddComponentAction = AddComponentAction
-GLOBAL.setfenv(1, GLOBAL)
-
 local params = require("containers").params
 params.houndstooth_blowpipe.widget.slotbg = nil
 
 AddComponentAction("INVENTORY", "reloaditem", function(inst, doer, actions)
 	local inventory = doer.replica.inventory
-	local equipped = inventory and inventory:GetEquippedItem(EQUIPSLOTS.HANDS)
+	local equipped = inventory and inventory:GetEquippedItem(GLOBAL.EQUIPSLOTS.HANDS)
 	local container = equipped and equipped.replica.container
 	if equipped and equipped.prefab == "houndstooth_blowpipe" and container and container:IsInfiniteStackSize() and not container:IsHolding(inst) then
 		for i = #actions, 1, -1 do
-			if actions[i] == ACTIONS.CHANGE_TACKLE then
+			if actions[i] == GLOBAL.ACTIONS.CHANGE_TACKLE then
 				table.remove(actions, i)
 			end
 		end
@@ -46,7 +42,7 @@ local function on_upgrade(inst, doer, upgraded_from_item)
 		inst.components.container:EnableInfiniteStackSize(true)
 		if upgraded_from_item then
 			local x, y, z = inst.Transform:GetWorldPosition()
-			local fx = SpawnPrefab("chestupgrade_stacksize_fx")
+			local fx = GLOBAL.SpawnPrefab("chestupgrade_stacksize_fx")
 			fx.Transform:SetPosition(x, y, z)
 		end
 	end
@@ -71,7 +67,7 @@ end
 
 local function set_upgradeable(inst)
 	local upgradeable = inst:AddComponent("upgradeable")
-	upgradeable.upgradetype = UPGRADETYPES.CHEST
+	upgradeable.upgradetype = GLOBAL.UPGRADETYPES.CHEST
 	upgradeable:SetOnUpgradeFn(on_upgrade)
 
 	inst:ListenForEvent("ondeconstructstructure", ondeconstructstructure)
@@ -79,13 +75,13 @@ local function set_upgradeable(inst)
 end
 
 local function displaynamefn(inst)
-	return inst:HasTag("chest_upgradeable") and STRINGS.NAMES.HOUNDSTOOTH_BLOWPIPE or (STRINGS.NAMES.HOUNDSTOOTH_BLOWPIPE .. " +")
+	return inst:HasTag("chest_upgradeable") and GLOBAL.STRINGS.NAMES.HOUNDSTOOTH_BLOWPIPE or (GLOBAL.STRINGS.NAMES.HOUNDSTOOTH_BLOWPIPE .. " +")
 end
 
 AddPrefabPostInit("houndstooth_blowpipe", function(inst)
 	inst.displaynamefn = displaynamefn
 
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 
@@ -115,7 +111,7 @@ AddPrefabPostInit("houndstooth_blowpipe", function(inst)
 end)
 
 AddPrefabPostInit("houndstooth_proj", function(inst)
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 

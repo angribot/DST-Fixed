@@ -1,4 +1,3 @@
-GLOBAL.setfenv(1, GLOBAL)
 local UpvalueUtil = require("upvalueutil")
 
 -- Vanilla components/weapon.lua:Weapon:LaunchProjectile (763928): throws the projectile with the weapon as its owner

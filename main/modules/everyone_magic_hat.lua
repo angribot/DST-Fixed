@@ -1,12 +1,9 @@
-local AddPlayerPostInit = AddPlayerPostInit
-GLOBAL.setfenv(1, GLOBAL)
-
 local function IsStillUsingTool(doer)
 	return doer.components.magician.item ~= nil
 end
 
-local USEMAGICTOOL_fn = ACTIONS.USEMAGICTOOL.fn
-ACTIONS.USEMAGICTOOL.fn = function(act)
+local USEMAGICTOOL_fn = GLOBAL.ACTIONS.USEMAGICTOOL.fn
+GLOBAL.ACTIONS.USEMAGICTOOL.fn = function(act)
 	if USEMAGICTOOL_fn(act) then
 		if act.doer and act.doer.components.sanity and act.doer.prefab ~= "waxwell" and not act.doer:HasTag("mio_boosted_task") then
 			act.doer.components.sanity:DoDelta(-15)
@@ -16,7 +13,7 @@ ACTIONS.USEMAGICTOOL.fn = function(act)
 end
 
 AddPlayerPostInit(function(inst)
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 

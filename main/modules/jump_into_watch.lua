@@ -1,9 +1,6 @@
-local AddAction = AddAction
-local AddPrefabPostInit = AddPrefabPostInit
-local AddComponentAction = AddComponentAction
-local AddStategraphActionHandler = AddStategraphActionHandler
-local AddStategraphState = AddStategraphState
-GLOBAL.setfenv(1, GLOBAL)
+local FRAMES = GLOBAL.FRAMES
+local State = GLOBAL.State
+local TimeEvent = GLOBAL.TimeEvent
 
 AddPrefabPostInit("pocketwatch_recall", function(inst)
 	if not inst.components.talker then
@@ -11,9 +8,9 @@ AddPrefabPostInit("pocketwatch_recall", function(inst)
 	end
 end)
 
-local JUMPINWATCH = Action({ rmb = true, distance = 0.1, priority = 2 })
+local JUMPINWATCH = GLOBAL.Action({ rmb = true, distance = 0.1, priority = 2 })
 JUMPINWATCH.id = "JUMPINWATCH"
-JUMPINWATCH.str = ACTIONS.JUMPIN.str
+JUMPINWATCH.str = GLOBAL.ACTIONS.JUMPIN.str
 JUMPINWATCH.fn = function(act)
 	local doer = act.doer
 	if
@@ -44,7 +41,7 @@ AddComponentAction("SCENE", "pocketwatch", function(inst, doer, actions, right)
 		and doer:HasTag("souleater")
 		and doer.replica.inventory:Has("wortox_soul", 1)
 	then
-		table.insert(actions, ACTIONS.JUMPINWATCH)
+		table.insert(actions, GLOBAL.ACTIONS.JUMPINWATCH)
 	end
 end)
 
@@ -77,7 +74,7 @@ local states = {
 		end,
 
 		events = {
-			EventHandler("animover", function(inst)
+			GLOBAL.EventHandler("animover", function(inst)
 				if inst.AnimState:AnimDone() and not inst:PerformBufferedAction() then
 					inst.sg:GoToState("idle")
 				end
@@ -95,12 +92,12 @@ local states = {
 
 			inst.components.locomotor:Stop()
 			inst.AnimState:PlayAnimation("wortox_portal_jumpin")
-			SpawnPrefab("wortox_portal_jumpin_fx").Transform:SetPosition(inst.Transform:GetWorldPosition())
+			GLOBAL.SpawnPrefab("wortox_portal_jumpin_fx").Transform:SetPosition(inst.Transform:GetWorldPosition())
 			inst.sg:SetTimeout(11 * FRAMES)
 
 			local warpback = inst.sg.statemem.warpback
 			local dest_worldid = warpback.dest_worldid
-			if dest_worldid and dest_worldid == TheShard:GetShardId() then
+			if dest_worldid and dest_worldid == GLOBAL.TheShard:GetShardId() then
 				inst:ForceFacePoint(warpback.dest_x, warpback.dest_y, warpback.dest_z)
 			end
 
@@ -125,7 +122,7 @@ local states = {
 			end),
 			TimeEvent(2 * FRAMES, function(inst)
 				inst.sg.statemem.tints = { 1, 0.6, 0.3, 0.1 }
-				PlayFootstep(inst)
+				GLOBAL.PlayFootstep(inst)
 			end),
 			TimeEvent(4 * FRAMES, function(inst)
 				inst.sg:AddStateTag("noattack")
@@ -134,7 +131,7 @@ local states = {
 				local spell_watch = inst.sg.statemem.spell_watch
 				if spell_watch:IsValid() then
 					spell_watch.components.talker:Say("󰂡 ?")
-					Launch(spell_watch, inst, 0.5)
+					GLOBAL.Launch(spell_watch, inst, 0.5)
 				end
 			end),
 		},
@@ -142,9 +139,9 @@ local states = {
 		ontimeout = function(inst)
 			local warpback = inst.sg.statemem.warpback
 			local dest_worldid = warpback.dest_worldid
-			if dest_worldid and dest_worldid ~= TheShard:GetShardId() then
-				if Shard_IsWorldAvailable(dest_worldid) then
-					TheWorld:PushEvent("ms_playerdespawnandmigrate", {
+			if dest_worldid and dest_worldid ~= GLOBAL.TheShard:GetShardId() then
+				if GLOBAL.Shard_IsWorldAvailable(dest_worldid) then
+					GLOBAL.TheWorld:PushEvent("ms_playerdespawnandmigrate", {
 						player = inst,
 						worldid = dest_worldid,
 						x = warpback.dest_x,
@@ -184,7 +181,7 @@ local states = {
 			local x, y, z = warpback.dest_x, warpback.dest_y, warpback.dest_z
 			inst.Physics:Teleport(x, y, z)
 
-			SpawnPrefab("wortox_portal_jumpout_fx").Transform:SetPosition(x, y, z)
+			GLOBAL.SpawnPrefab("wortox_portal_jumpout_fx").Transform:SetPosition(x, y, z)
 			inst.DynamicShadow:Enable(false)
 			inst.sg:SetTimeout(14 * FRAMES)
 			DoWortoxPortalTint(inst, 1)
@@ -270,7 +267,7 @@ local state_client = State({
 	end,
 })
 
-local handler = ActionHandler(JUMPINWATCH, "wortox_pocketwatch_jumpin_pre")
+local handler = GLOBAL.ActionHandler(JUMPINWATCH, "wortox_pocketwatch_jumpin_pre")
 AddStategraphActionHandler("wilson", handler)
 AddStategraphActionHandler("wilson_client", handler)
 

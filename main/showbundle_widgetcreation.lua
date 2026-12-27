@@ -1,4 +1,4 @@
-GLOBAL.setfenv(1, GLOBAL)
+local Vector3 = GLOBAL.Vector3
 
 local containers = require("containers")
 local params = containers.params
@@ -38,7 +38,7 @@ params.showbundle_alterguardianhat = {
 			Vector3(75, -36),
 		},
 		slotbg = {
-			[6] = { image = "alterguardianhat.tex", atlas = GetInventoryItemAtlas("alterguardianhat.tex") },
+			[6] = { image = "alterguardianhat.tex", atlas = GLOBAL.GetInventoryItemAtlas("alterguardianhat.tex") },
 		},
 		animbank = "ui_showbundle_3x2",
 		animbuild = "ui_showbundle_3x2",
