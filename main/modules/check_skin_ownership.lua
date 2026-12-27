@@ -18,6 +18,11 @@ local FREE_SKINS = {
 	wonkey_none = true,
 }
 
+local function RestoreCharacterSkinBases(get_character_skin_bases, ...)
+	GLOBAL.GetCharacterSkinBases = get_character_skin_bases
+	return ...
+end
+
 local function WithAllCharacterSkinBases(fn)
 	return function(...)
 		local get_character_skin_bases = GLOBAL.GetCharacterSkinBases
@@ -28,9 +33,7 @@ local function WithAllCharacterSkinBases(fn)
 			end
 			return skins
 		end
-		local ret = { fn(...) }
-		GLOBAL.GetCharacterSkinBases = get_character_skin_bases
-		return GLOBAL.unpack(ret)
+		return RestoreCharacterSkinBases(get_character_skin_bases, fn(...))
 	end
 end
 
