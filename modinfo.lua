@@ -6,7 +6,7 @@ local function zheng(zh, en)
 	return LOC[locale] or en
 end
 
-version = "2.33.0"
+version = "2.33.1"
 name = zheng("纯净辅助", "Too Strong Fixed")
 author = zheng("鸭子乐园", "Ducklantis")
 
@@ -14,6 +14,9 @@ local new_modules = {}
 
 changelog = zheng(
 	[[
+- 调整代码结构
+
+近期更新：
 - 【强化启迪之冠】不再无视位面实体抵抗
 - 【强化启迪之冠】攻击附带位面伤害
 - 【强化启迪之冠】攻击对暗影阵营伤害更高
@@ -22,6 +25,9 @@ changelog = zheng(
 - 【强化启迪之冠】攻击特效改为绿色闪光
 ]],
 	[[
+- Restructure the code
+
+Recent Changes:
 - Enhanced Enlightened Crown no longer ignores Planar Entity Protection
 - Enhanced Enlightened Crown adds Planar Damage to its hits
 - Enhanced Enlightened Crown deals more damage to shadow-aligned targets
