@@ -1,6 +1,3 @@
-local AddPrefabPostInit = AddPrefabPostInit
-GLOBAL.setfenv(1, GLOBAL)
-
 local UpvalueUtil = require("upvalueutil")
 
 -- Vanilla prefabs/minotaur.lua:dospawnchest (763928): loot table without the Thulecite Club, Star Caller's Staff, amulets and Gears
@@ -16,16 +13,16 @@ local chest_loot = {
 
 -- Vanilla prefabs/minotaur.lua:dospawnchest (763928): copy that gives every loot entry instead of a random pick
 local function dospawnchest(inst, loading)
-	local chest = SpawnPrefab("minotaurchest")
+	local chest = GLOBAL.SpawnPrefab("minotaurchest")
 	local x, y, z = inst.Transform:GetWorldPosition()
 	chest.Transform:SetPosition(x, 0, z)
 
-	if not WORLDSTATETAGS.GetTagEnabled("ATRIUM_KEY_FOUND") then
-		chest.components.container:GiveItem(SpawnPrefab("atrium_key"))
+	if not GLOBAL.WORLDSTATETAGS.GetTagEnabled("ATRIUM_KEY_FOUND") then
+		chest.components.container:GiveItem(GLOBAL.SpawnPrefab("atrium_key"))
 	end
 
 	for _, loot in ipairs(chest_loot) do
-		local item = SpawnPrefab(loot.item[math.random(#loot.item)])
+		local item = GLOBAL.SpawnPrefab(loot.item[math.random(#loot.item)])
 		if item ~= nil then
 			if type(loot.count) == "table" and item.components.stackable ~= nil then
 				item.components.stackable:SetStackSize(math.random(loot.count[1], loot.count[2]))
@@ -37,13 +34,13 @@ local function dospawnchest(inst, loading)
 	if not chest:IsAsleep() then
 		chest.SoundEmitter:PlaySound("dontstarve/common/ghost_spawn")
 
-		local fx = SpawnPrefab("statue_transition_2")
+		local fx = GLOBAL.SpawnPrefab("statue_transition_2")
 		if fx ~= nil then
 			fx.Transform:SetPosition(x, y, z)
 			fx.Transform:SetScale(1, 2, 1)
 		end
 
-		fx = SpawnPrefab("statue_transition")
+		fx = GLOBAL.SpawnPrefab("statue_transition")
 		if fx ~= nil then
 			fx.Transform:SetPosition(x, y, z)
 			fx.Transform:SetScale(1, 1.5, 1)

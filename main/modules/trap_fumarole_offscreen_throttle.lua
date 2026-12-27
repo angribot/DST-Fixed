@@ -1,7 +1,3 @@
-local AddComponentPostInit = AddComponentPostInit
-local AddPrefabPostInit = AddPrefabPostInit
-GLOBAL.setfenv(1, GLOBAL)
-
 -- Vanilla prefabs/trap_fumarole.lua:StartUpdateTask (763928): scans every 0.5 seconds whether asleep or not, leaving UPDATE_TIME_ASLEEP = 2.5 unused
 -- Vanilla components/trapfumaroleburning.lua:TrapFumaroleBurning:OnUpdate (763928): runs every frame on each burning target, asleep or not
 local ASLEEP_PERIOD = 2.5
@@ -22,7 +18,7 @@ local function IsHeatingToIgnite(self)
 end
 
 local function GetAsleepPeriod(self)
-	return IsHeatingToIgnite(self) and FRAMES or ASLEEP_PERIOD
+	return IsHeatingToIgnite(self) and GLOBAL.FRAMES or ASLEEP_PERIOD
 end
 
 local AsleepUpdate
@@ -37,7 +33,7 @@ local function CancelAsleepUpdate(self)
 end
 
 AsleepUpdate = function(inst, self)
-	local time = GetTime()
+	local time = GLOBAL.GetTime()
 	local dt = time - self._asleepupdatetime
 	self._asleepupdatetime = time
 	self:OnUpdate(dt)
@@ -65,7 +61,7 @@ local function StartAsleepUpdate(self)
 	end
 
 	self.inst:StopUpdatingComponent(self)
-	self._asleepupdatetime = GetTime()
+	self._asleepupdatetime = GLOBAL.GetTime()
 	local period = GetAsleepPeriod(self)
 	ScheduleAsleepUpdate(self, period, math.random() * period)
 end
@@ -84,7 +80,7 @@ local function StopAsleepUpdate(self)
 	CancelAsleepUpdate(self)
 	self.inst:StartUpdatingComponent(self)
 	-- Vanilla mainfunctions.lua:OnEntityWake (763928): wakes the remaining components after this one, which would start tasks on an entity OnUpdate cooked away
-	self.inst:DoTaskInTime(0, CatchUp, self, GetTime() - self._asleepupdatetime)
+	self.inst:DoTaskInTime(0, CatchUp, self, GLOBAL.GetTime() - self._asleepupdatetime)
 end
 
 AddComponentPostInit("trapfumaroleburning", function(self, inst)
@@ -127,7 +123,7 @@ local function OnEntityWake(inst)
 end
 
 AddPrefabPostInit("trap_fumarole", function(inst)
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 

@@ -1,5 +1,6 @@
-local AddComponentPostInit = AddComponentPostInit
-GLOBAL.setfenv(1, GLOBAL)
+local ACTIONS = GLOBAL.ACTIONS
+local STRINGS = GLOBAL.STRINGS
+
 local UpvalueUtil = require("upvalueutil")
 
 local CHS_CODE = {
@@ -7,7 +8,7 @@ local CHS_CODE = {
 	zht = true,
 	chs = true,
 }
-STRINGS.ACTIONS.BLINK_MAP.GENERIC = CHS_CODE[LanguageTranslator.defaultlang] and "传送({uses})" or "Telepoof({uses})"
+STRINGS.ACTIONS.BLINK_MAP.GENERIC = CHS_CODE[GLOBAL.LanguageTranslator.defaultlang] and "传送({uses})" or "Telepoof({uses})"
 
 local function GetExtraBlinkUses(act)
 	local doer = act.doer
@@ -27,7 +28,7 @@ AddComponentPostInit("playeractionpicker", function(self)
 	self.GetPointSpecialActions = function(self, ...)
 		local actions = GetPointSpecialActions(self, ...)
 		local inventory = self.inst.replica.inventory
-		local staff = inventory and inventory:GetEquippedItem(EQUIPSLOTS.HANDS)
+		local staff = inventory and inventory:GetEquippedItem(GLOBAL.EQUIPSLOTS.HANDS)
 		if self.inst.checkingmapactions and staff and (staff.prefab == "orangestaff" or IsOrangeKingCane(staff)) then
 			for i = #actions, 1, -1 do
 				if IsWX78MapActionWithoutTarget(actions[i]) then
@@ -81,10 +82,10 @@ local function BlinkKingCaneOnMap(act)
 			end
 		end
 	end
-	local ok, blinked = pcall(blinkstaff.Blink, blinkstaff, act_pos, act.doer)
+	local ok, blinked = GLOBAL.pcall(blinkstaff.Blink, blinkstaff, act_pos, act.doer)
 	blinkstaff.onblinkfn = onblinkfn
 	if not ok then
-		error(blinked, 0)
+		GLOBAL.error(blinked, 0)
 	end
 	if blinked then
 		if uncorrupted_uses > 1 then
@@ -120,7 +121,7 @@ local function onblink_map(act)
 	end
 end
 
-local blink_map_code = ACTIONS_MAP_REMAP[ACTIONS.BLINK.code]
+local blink_map_code = GLOBAL.ACTIONS_MAP_REMAP[ACTIONS.BLINK.code]
 
 local action_can_map_soulhop = UpvalueUtil.GetUpvalue(ACTIONS.BLINK_MAP.fn, "ActionCanMapSoulhop")
 
@@ -150,9 +151,9 @@ ACTIONS.BLINK_MAP.stroverridefn = function(act)
 	end
 	if IsOrangeKingCane(act.invobject) and act.doer then
 		local uses = act.invobject:HasTag("corrupted") and 1 or act.distancecount
-		return subfmt(STRINGS.ACTIONS.BLINK_MAP.GENERIC, { uses = uses })
+		return GLOBAL.subfmt(STRINGS.ACTIONS.BLINK_MAP.GENERIC, { uses = uses })
 	end
 	if act.invobject and act.invobject.prefab == "orangestaff" and act.doer then
-		return subfmt(STRINGS.ACTIONS.BLINK_MAP.GENERIC, { uses = act.distancecount })
+		return GLOBAL.subfmt(STRINGS.ACTIONS.BLINK_MAP.GENERIC, { uses = act.distancecount })
 	end
 end

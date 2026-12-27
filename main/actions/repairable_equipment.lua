@@ -1,11 +1,6 @@
-local AddAction = AddAction
-local AddComponentAction = AddComponentAction
-local AddStategraphActionHandler = AddStategraphActionHandler
-GLOBAL.setfenv(1, GLOBAL)
-
-local SEWINGNEW = Action({ mount_valid = true })
+local SEWINGNEW = GLOBAL.Action({ mount_valid = true })
 SEWINGNEW.id = "SEWINGNEW"
-SEWINGNEW.str = ACTIONS.REPAIR.str
+SEWINGNEW.str = GLOBAL.ACTIONS.REPAIR.str
 
 local function IsDepleted(item)
 	local c = item.components
@@ -53,10 +48,10 @@ AddComponentAction("USEITEM", "sewingnew", function(inst, doer, target, actions,
 	end
 	if right then
 		if inst.prefab == target.prefab and not IsDepletedReplica(inst) then
-			table.insert(actions, 1, ACTIONS.SEWINGNEW)
+			table.insert(actions, 1, GLOBAL.ACTIONS.SEWINGNEW)
 		end
 	end
 end)
 for _, stage in ipairs({ "wilson", "wilson_client" }) do
-	AddStategraphActionHandler(stage, ActionHandler(SEWINGNEW, "dolongaction"))
+	AddStategraphActionHandler(stage, GLOBAL.ActionHandler(SEWINGNEW, "dolongaction"))
 end

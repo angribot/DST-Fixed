@@ -1,5 +1,4 @@
-local AddPrefabPostInit = AddPrefabPostInit
-GLOBAL.setfenv(1, GLOBAL)
+local MATERIALS = GLOBAL.MATERIALS
 
 MATERIALS.MARBLE = "marble"
 local function OnRepaired(inst)
@@ -39,7 +38,7 @@ local function MakeRemoveComponentProxy(fn)
 end
 
 AddPrefabPostInit("statueglommer", function(inst)
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 
@@ -59,7 +58,7 @@ AddPrefabPostInit("statueglommer", function(inst)
 end)
 
 AddPrefabPostInit("marble", function(inst)
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 

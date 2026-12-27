@@ -3,12 +3,8 @@ table.insert(Assets, Asset("ANIM", "anim/ui_showbundle_3x2.zip"))
 table.insert(Assets, Asset("ANIM", "anim/ui_showbundle_2x3.zip"))
 table.insert(Assets, Asset("ANIM", "anim/ui_showbundle_2x4.zip"))
 
-local modname = modname
-local modimport = modimport
-local AddClassPostConstruct = AddClassPostConstruct
-GLOBAL.setfenv(1, GLOBAL)
-
-SB = {}
+local SB = {}
+GLOBAL.SB = SB
 
 modimport("main/showbundle_widgetcreation.lua")
 
@@ -47,10 +43,10 @@ local Tipbox = require("widgets/sbtipbox")
 
 local function make_itemdata(items)
 	local itemdata = {}
-	for _, slot, item in sorted_pairs(items) do
+	for _, slot, item in GLOBAL.sorted_pairs(items) do
 		local is_string = type(item) == "string"
 		if is_string then
-			item = SpawnPrefab(item)
+			item = GLOBAL.SpawnPrefab(item)
 		end
 		if item.components then
 			local data = {}
@@ -60,11 +56,11 @@ local function make_itemdata(items)
 
 			data.image = (c.inventoryitem and c.inventoryitem.imagename or data.prefab) .. ".tex"
 			if c.inventoryitem then
-				if c.inventoryitem.atlasname ~= GetInventoryItemAtlas(data.image, true) then
+				if c.inventoryitem.atlasname ~= GLOBAL.GetInventoryItemAtlas(data.image, true) then
 					data.atlas = c.inventoryitem.atlasname
 				end
 			else
-				data.atlas = GetInventoryItemAtlas(data.image, true)
+				data.atlas = GLOBAL.GetInventoryItemAtlas(data.image, true)
 			end
 
 			data.iswet = item:GetIsWet() or nil
@@ -95,7 +91,7 @@ local function make_itemdata(items)
 				if item:HasTag("show_spoilage") then
 					data.spoil = true
 				else
-					for _, t in pairs(FOODTYPE) do
+					for _, t in pairs(GLOBAL.FOODTYPE) do
 						if item:HasTag("edible_" .. t) then
 							data.spoil = true
 							break
@@ -148,9 +144,9 @@ end
 local function make_itemdata_for_unwrappable(unwrappable)
 	if unwrappable and unwrappable.itemdata then
 		local items = {}
-		local creator = unwrappable.origin and TheWorld.meta.session_identifier ~= unwrappable.origin and { sessionid = unwrappable.origin } or nil
+		local creator = unwrappable.origin and GLOBAL.TheWorld.meta.session_identifier ~= unwrappable.origin and { sessionid = unwrappable.origin } or nil
 		for i, v in ipairs(unwrappable.itemdata) do
-			local item = SpawnPrefab(v.prefab, v.skinname, v.skin_id, creator)
+			local item = GLOBAL.SpawnPrefab(v.prefab, v.skinname, v.skin_id, creator)
 			if item and item:IsValid() then
 				item:SetPersistData(v.data)
 				table.insert(items, item)
@@ -164,7 +160,7 @@ local function make_itemdata_for_unwrappable(unwrappable)
 end
 
 local function refresh_all_bundle_data()
-	for _, ent in pairs(Ents) do
+	for _, ent in pairs(GLOBAL.Ents) do
 		local unwrappable = ent.components.unwrappable
 		make_itemdata_for_unwrappable(unwrappable)
 	end
@@ -182,7 +178,7 @@ end
 
 local function HasEmptyEntry(showbundle_itemdata)
 	for _, data in ipairs(showbundle_itemdata) do
-		if IsTableEmpty(data) then
+		if GLOBAL.IsTableEmpty(data) then
 			return true
 		end
 	end
@@ -211,10 +207,10 @@ local function draw_tipbox(data, target)
 			SB.tipbox:Hide()
 			return
 		end
-		local widget_settings = FunctionOrValue(SB.supported_items[target.prefab], target) or {}
+		local widget_settings = GLOBAL.FunctionOrValue(SB.supported_items[target.prefab], target) or {}
 		SB.tipbox:WidgetSetup(widget_settings)
 		SB.tipbox:SetData(data)
-		if has_live_contents(target) and IsTableEmpty(data) and not widget_settings.show_on_empty then
+		if has_live_contents(target) and GLOBAL.IsTableEmpty(data) and not widget_settings.show_on_empty then
 			SB.tipbox:Hide()
 		elseif not SB.tipbox.shown then
 			SB.tipbox:Show()
@@ -223,19 +219,19 @@ local function draw_tipbox(data, target)
 end
 
 local function should_show_tip(target)
-	local data = target and FunctionOrValue(SB.supported_items[target.prefab], target)
-	return data and (not data.is_container or target.replica.container and not target.replica.container:IsOpenedBy(ThePlayer))
+	local data = target and GLOBAL.FunctionOrValue(SB.supported_items[target.prefab], target)
+	return data and (not data.is_container or target.replica.container and not target.replica.container:IsOpenedBy(GLOBAL.ThePlayer))
 end
 
 local last_target
 
 local function send_showbundle_request(target)
-	SendModRPCToServer(MOD_RPC[modname]["ShowBundle"], target)
-	target.showbundle_last_update_request_time = GetTime()
+	GLOBAL.SendModRPCToServer(MOD_RPC[modname]["ShowBundle"], target)
+	target.showbundle_last_update_request_time = GLOBAL.GetTime()
 end
 
 local function should_invalidate_last_data(target)
-	return target.showbundle_last_update_request_time and GetTime() - target.showbundle_last_update_request_time >= 1
+	return target.showbundle_last_update_request_time and GLOBAL.GetTime() - target.showbundle_last_update_request_time >= 1
 end
 
 local function show_tip(target)
@@ -251,7 +247,7 @@ local function show_tip(target)
 	if should_show_tip(target) then
 		if target.showbundle_itemdata then
 			draw_tipbox(target.showbundle_itemdata, target)
-			if has_live_contents(target) and GetTime() - target.showbundle_last_update_request_time >= 1 then
+			if has_live_contents(target) and GLOBAL.GetTime() - target.showbundle_last_update_request_time >= 1 then
 				send_showbundle_request(target)
 			end
 		else
@@ -264,7 +260,7 @@ local function show_tip(target)
 end
 
 AddClassPostConstruct("widgets/controls", function(self)
-	if self.owner and self.owner == ThePlayer then
+	if self.owner and self.owner == GLOBAL.ThePlayer then
 		SB.tipbox = Tipbox()
 		self.showbundle_tipbox = self:AddChild(SB.tipbox)
 	end
@@ -272,7 +268,7 @@ AddClassPostConstruct("widgets/controls", function(self)
 	local set_hud_size = self.SetHUDSize
 	self.SetHUDSize = function(self, ...)
 		if self.showbundle_tipbox then
-			self.showbundle_tipbox:ChangeScale(TheFrontEnd:GetHUDScale())
+			self.showbundle_tipbox:ChangeScale(GLOBAL.TheFrontEnd:GetHUDScale())
 		end
 		return set_hud_size(self, ...)
 	end
@@ -281,11 +277,11 @@ end)
 local ItemTile = require("widgets/itemtile")
 
 local function text_on_show()
-	if not ThePlayer then
+	if not GLOBAL.ThePlayer then
 		return
 	end
 
-	local hoverinst = TheInput.hoverinst
+	local hoverinst = GLOBAL.TheInput.hoverinst
 	if hoverinst and hoverinst.entity:IsValid() and hoverinst.entity:IsVisible() then
 		if hoverinst.Transform then
 			show_tip(hoverinst)
@@ -294,7 +290,7 @@ local function text_on_show()
 		local parent = hoverinst.widget and hoverinst.widget.parent
 		if parent and parent.is_a and parent:is_a(ItemTile) then
 			local item = parent.item
-			if item and item.is_a and item:is_a(EntityScript) and item:IsValid() and item.Transform then
+			if item and item.is_a and item:is_a(GLOBAL.EntityScript) and item:IsValid() and item.Transform then
 				show_tip(item)
 				return
 			end
@@ -318,12 +314,12 @@ AddClassPostConstruct("widgets/hoverer", function(self)
 end)
 
 local function serialize(data_table)
-	local serialized = DataDumper(data_table, nil, true)
+	local serialized = GLOBAL.DataDumper(data_table, nil, true)
 	return string.sub(serialized, #"return {" + 1, -2)
 end
 
 local function unserialize(data_str)
-	local succeed, result = RunInSandboxSafe("return {" .. data_str .. "}")
+	local succeed, result = GLOBAL.RunInSandboxSafe("return {" .. data_str .. "}")
 	if succeed then
 		return result
 	else
@@ -354,7 +350,7 @@ local function hides_surprise(unwrappable_itemdata)
 end
 
 AddModRPCHandler(modname, "ShowBundle", function(player, target)
-	if not checkentity(target) then
+	if not GLOBAL.checkentity(target) then
 		print(string.format("Invalid %s RPC from (%s) %s", "ShowBundle", player.userid or "", player.name or ""))
 		return
 	end
@@ -371,14 +367,14 @@ AddModRPCHandler(modname, "ShowBundle", function(player, target)
 		itemdata = make_itemdata(target.components.inventory.itemslots)
 	end
 	itemdata = handle_redpouch_data(target, itemdata) or itemdata
-	SendModRPCToClient(CLIENT_MOD_RPC[modname]["ShowBundleCallback"], player.userid, target, serialize(itemdata))
+	GLOBAL.SendModRPCToClient(CLIENT_MOD_RPC[modname]["ShowBundleCallback"], player.userid, target, serialize(itemdata))
 end)
 
 local ShowMe_Hint = MOD_RPC.ShowMeSHint and MOD_RPC.ShowMeSHint.Hint
 if ShowMe_Hint then
-	local send_mod_rpc_to_server = SendModRPCToServer
-	function SendModRPCToServer(code, GUID, ...)
-		local ent = Ents[GUID]
+	local send_mod_rpc_to_server = GLOBAL.SendModRPCToServer
+	function GLOBAL.SendModRPCToServer(code, GUID, ...)
+		local ent = GLOBAL.Ents[GUID]
 		if code == ShowMe_Hint and ent and (ent.prefab == "bundle" or ent.prefab == "gift") then
 			return
 		end

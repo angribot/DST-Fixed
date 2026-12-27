@@ -1,6 +1,3 @@
-local AddPrefabPostInit = AddPrefabPostInit
-GLOBAL.setfenv(1, GLOBAL)
-
 AddPrefabPostInit("eyeturret", function(inst)
 	local RETARGET_MUST_TAGS = { "_combat" }
 	local RETARGET_CANT_TAGS = { "INLIMBO", "player", "eyeturret", "engineering" }
@@ -12,14 +9,14 @@ AddPrefabPostInit("eyeturret", function(inst)
 		end
 
 		local playertargets = {}
-		for _, v in ipairs(AllPlayers) do
+		for _, v in ipairs(GLOBAL.AllPlayers) do
 			if v.components.combat.target ~= nil then
 				playertargets[v.components.combat.target] = true
 			end
 		end
 
 		local x, y, z = inst.Transform:GetWorldPosition()
-		local ents = TheSim:FindEntities(x, y, z, TUNING.EYETURRET_RANGE + 3, RETARGET_MUST_TAGS, RETARGET_CANT_TAGS)
+		local ents = GLOBAL.TheSim:FindEntities(x, y, z, TUNING.EYETURRET_RANGE + 3, RETARGET_MUST_TAGS, RETARGET_CANT_TAGS)
 		for _, v in ipairs(ents) do
 			if
 				v ~= inst

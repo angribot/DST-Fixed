@@ -1,6 +1,3 @@
-local AddPrefabPostInit = AddPrefabPostInit
-GLOBAL.setfenv(1, GLOBAL)
-
 local UpvalueUtil = require("upvalueutil")
 
 local OFFSCREEN_REMOVAL_DELAY = 300
@@ -8,7 +5,7 @@ local OFFSCREEN_REMOVAL_DELAY = 300
 -- Vanilla prefabs/worm_boss.lua:Worm_OnEntitySleep (763928): shares the file-local OFFSCREEN_REMOVAL_DELAY with Worm_TestForRemoval
 -- Vanilla prefabs/worm_boss.lua:Worm_TestForRemoval (763928): stores a living worm in hounded before removing it
 local function SetRemovalDelay(inst)
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 

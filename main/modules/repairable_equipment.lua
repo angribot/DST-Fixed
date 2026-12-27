@@ -1,10 +1,7 @@
 modimport("main/actions/repairable_equipment.lua")
-local AddPrefabPostInitAny = AddPrefabPostInitAny
-local AddComponentPostInit = AddComponentPostInit
-GLOBAL.setfenv(1, GLOBAL)
 
 local function MakeRepairable(inst)
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 	if not inst.components.inventoryitem then
@@ -20,7 +17,7 @@ AddPrefabPostInitAny(MakeRepairable)
 AddComponentPostInit("playercontroller", function(self)
 	local do_action_auto_equip = self.DoActionAutoEquip
 	self.DoActionAutoEquip = function(self, buffaction, ...)
-		if buffaction.action == ACTIONS.SEWINGNEW then
+		if buffaction.action == GLOBAL.ACTIONS.SEWINGNEW then
 			return
 		end
 		return do_action_auto_equip(self, buffaction, ...)

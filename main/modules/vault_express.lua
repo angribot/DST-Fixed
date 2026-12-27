@@ -1,16 +1,11 @@
-local AddAction = AddAction
-local AddComponentAction = AddComponentAction
-local AddStategraphActionHandler = AddStategraphActionHandler
-GLOBAL.setfenv(1, GLOBAL)
-
 local vaultroom_defs = require("prefabs/vaultroom_defs")
 
 local KEY_ROOM = "key1"
-local VAULT_HASH = VIRTUALROOMSETNAMETOHASH[VIRTUALROOMSETS.VAULT]
+local VAULT_HASH = GLOBAL.VIRTUALROOMSETNAMETOHASH[GLOBAL.VIRTUALROOMSETS.VAULT]
 
 -- Vanilla componentutil.lua:CanVRSTeleportToVRS (765779): local; its from_canleave check is copied with the Sanctum rooms added as refused
 local function CanTeleportFrom(x, y, z)
-	local map = TheWorld.Map
+	local map = GLOBAL.TheWorld.Map
 	local roomsethash = map:GetVirtualRoomSetHashAtPoint(x, y, z)
 	if roomsethash == nil then
 		return true
@@ -66,7 +61,7 @@ local function GetToOrFromVaultTeleportTargetsFor(doer)
 end
 
 local function IsKeyRoomOpen(virtualroomset)
-	if virtualroomset.teleportingentsdata or not TheWorld.components.archivemanager:GetPowerSetting() then
+	if virtualroomset.teleportingentsdata or not GLOBAL.TheWorld.components.archivemanager:GetPowerSetting() then
 		return false
 	end
 	local _, numberplayers = virtualroomset:GetPlayersInfo()
@@ -74,10 +69,10 @@ local function IsKeyRoomOpen(virtualroomset)
 end
 
 local function GetKeyRoomArrival()
-	local virtualroomset = TheWorld.components.virtualroommanager:GetVirtualRoomSet(VIRTUALROOMSETS.VAULT)
+	local virtualroomset = GLOBAL.TheWorld.components.virtualroommanager:GetVirtualRoomSet(GLOBAL.VIRTUALROOMSETS.VAULT)
 	if virtualroomset and IsKeyRoomOpen(virtualroomset) then
-		local markers = virtualroomset:GetVirtualRoomEntities(VIRTUALROOMCONTEXT.MARKER)
-		local marker = FindFirstPrefabInArray(markers, "vaultmarker_vault_south")
+		local markers = virtualroomset:GetVirtualRoomEntities(GLOBAL.VIRTUALROOMCONTEXT.MARKER)
+		local marker = GLOBAL.FindFirstPrefabInArray(markers, "vaultmarker_vault_south")
 		if marker then
 			local x, _, z = marker.Transform:GetWorldPosition()
 			return virtualroomset, x, z
@@ -98,7 +93,7 @@ local function TeleportToKeyRoom(doer, orb)
 	local entities = GetToOrFromVaultTeleportTargetsFor(doer)
 	for _, v in ipairs(entities) do
 		if not v.isplayer then
-			SpawnPrefab("vault_portal_fx").Transform:SetPosition(v.Transform:GetWorldPosition())
+			GLOBAL.SpawnPrefab("vault_portal_fx").Transform:SetPosition(v.Transform:GetWorldPosition())
 		end
 	end
 	virtualroomset:TeleportEntities(entities, x, 0, z)
@@ -106,9 +101,9 @@ local function TeleportToKeyRoom(doer, orb)
 	vaultroom_defs.internal.DoOnArriveTeleporters_HACK(virtualroomset, x, z)
 end
 
-local VAULT_EXPRESS = Action({ rmb = true })
+local VAULT_EXPRESS = GLOBAL.Action({ rmb = true })
 VAULT_EXPRESS.id = "VAULT_EXPRESS"
-VAULT_EXPRESS.str = STRINGS.ACTIONS.VAULTORBTELEPORT_MAP
+VAULT_EXPRESS.str = GLOBAL.STRINGS.ACTIONS.VAULTORBTELEPORT_MAP
 VAULT_EXPRESS.fn = function(act)
 	local orb = act.invobject
 	if GetKeyRoomArrival() then
@@ -132,12 +127,12 @@ AddComponentAction("INVENTORY", "tradable", function(inst, doer, actions)
 	if inst.prefab ~= "vault_orb" then
 		return
 	end
-	local hands = doer.replica.inventory:GetEquippedItem(EQUIPSLOTS.HANDS)
+	local hands = doer.replica.inventory:GetEquippedItem(GLOBAL.EQUIPSLOTS.HANDS)
 	if hands and hands.prefab == "vault_compass" and CanTeleportFrom(doer.Transform:GetWorldPosition()) then
-		table.insert(actions, ACTIONS.VAULT_EXPRESS)
+		table.insert(actions, GLOBAL.ACTIONS.VAULT_EXPRESS)
 	end
 end)
 
-local handler = ActionHandler(VAULT_EXPRESS, "doshortaction")
+local handler = GLOBAL.ActionHandler(VAULT_EXPRESS, "doshortaction")
 AddStategraphActionHandler("wilson", handler)
 AddStategraphActionHandler("wilson_client", handler)

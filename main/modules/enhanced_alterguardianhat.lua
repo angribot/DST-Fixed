@@ -1,6 +1,3 @@
-local AddPrefabPostInit = AddPrefabPostInit
-GLOBAL.setfenv(1, GLOBAL)
-
 local GLASH_DAMAGE = 34
 local GLASH_PLANAR_DAMAGE = 10
 local GLASH_VS_SHADOW_BONUS = 1.1
@@ -100,7 +97,7 @@ local function start_flash(target)
 		stop_flash(target)
 	end
 	local colouradder = target.components.colouradder or target:AddComponent("colouradder")
-	local r, g, b = unpack(MOONGLASS_FLASH)
+	local r, g, b = GLOBAL.unpack(MOONGLASS_FLASH)
 	local step = 0
 	local function update()
 		step = step + 1
@@ -112,7 +109,7 @@ local function start_flash(target)
 			stop_flash(target)
 		end
 	end
-	target._crown_flash_task = target:DoPeriodicTask(FRAMES, update)
+	target._crown_flash_task = target:DoPeriodicTask(GLOBAL.FRAMES, update)
 	update()
 end
 
@@ -125,15 +122,15 @@ end
 AddPrefabPostInit("alterguardianhat", function(inst)
 	inst:AddTag("glash")
 	inst:AddTag("pseudorangedweapon")
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		inst.OnEntityReplicated = OnEntityReplicated
 		return
 	end
 
 	local container = inst.components.container
-	removesetter(container, "acceptsstacks")
-	removesetter(container, "itemtestfn")
-	removesetter(container, "type")
+	GLOBAL.removesetter(container, "acceptsstacks")
+	GLOBAL.removesetter(container, "itemtestfn")
+	GLOBAL.removesetter(container, "type")
 	container.type = "head_inv"
 	inst.components.container.acceptsstacks = true
 	container.itemtestfn = alterguardianhat_test_fn
@@ -141,9 +138,9 @@ AddPrefabPostInit("alterguardianhat", function(inst)
 		inst.replica.container.acceptsstacks = true
 		inst.replica.container.itemtestfn = alterguardianhat_test_fn
 	end
-	makereadonly(container, "acceptsstacks")
-	makereadonly(container, "itemtestfn")
-	makereadonly(container, "type")
+	GLOBAL.makereadonly(container, "acceptsstacks")
+	GLOBAL.makereadonly(container, "itemtestfn")
+	GLOBAL.makereadonly(container, "type")
 
 	local equippable = inst.components.equippable
 	local onequip, onunequip = equippable.onequipfn, equippable.onunequipfn

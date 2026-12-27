@@ -1,6 +1,3 @@
-local AddStategraphPostInit = AddStategraphPostInit
-GLOBAL.setfenv(1, GLOBAL)
-
 TUNING.WILSON_ATTACK_PERIOD = 0.1
 
 -- Vanilla stategraphs/SGwilson.lua:blowdart (763928): keeps the "attack" tag until a 14-frame (chained) or 18-frame timeout; the dart leaves at frame 9 or 14

@@ -1,10 +1,6 @@
-local AddAction = AddAction
-local AddComponentAction = AddComponentAction
-local AddPrefabPostInit = AddPrefabPostInit
-local AddStategraphActionHandler = AddStategraphActionHandler
-GLOBAL.setfenv(1, GLOBAL)
+local ACTIONS = GLOBAL.ACTIONS
 
-local BURRYMOUND = Action()
+local BURRYMOUND = GLOBAL.Action()
 
 BURRYMOUND.id = "BURRYMOUND"
 BURRYMOUND.str = "Burry"
@@ -12,7 +8,7 @@ BURRYMOUND.fn = function(act)
 	if act.target.AnimState:IsCurrentAnimation("dug") then
 		act.invobject.components.stackable:Get():Remove()
 		act.target:StartHonored()
-		SpawnPrefab("sand_puff").entity:SetParent(act.target.entity)
+		GLOBAL.SpawnPrefab("sand_puff").entity:SetParent(act.target.entity)
 		return true
 	end
 end
@@ -24,7 +20,7 @@ AddComponentAction("USEITEM", "inventoryitem", function(inst, doer, target, acti
 	end
 end)
 
-local handler = ActionHandler(ACTIONS.BURRYMOUND, "dolongaction")
+local handler = GLOBAL.ActionHandler(ACTIONS.BURRYMOUND, "dolongaction")
 AddStategraphActionHandler("wilson", handler)
 AddStategraphActionHandler("wilson_client", handler)
 
@@ -42,7 +38,7 @@ local function OnCyclesChanged(inst)
 
 		inst.AnimState:PlayAnimation("gravedirt")
 
-		inst._light = SpawnPrefab("chesterlight")
+		inst._light = GLOBAL.SpawnPrefab("chesterlight")
 		-- Vanilla components/autosaver.lua:OnSave (763928): saves 1 second after "cycles" changes, before this beam removes itself
 		inst._light.persists = false
 		inst._light.Transform:SetPosition(inst.Transform:GetWorldPosition())
@@ -65,7 +61,7 @@ local function StopHonored(inst)
 end
 
 AddPrefabPostInit("mound", function(inst)
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 

@@ -1,7 +1,3 @@
-local AddPrefabPostInit = AddPrefabPostInit
-local AddStategraphPostInit = AddStategraphPostInit
-GLOBAL.setfenv(1, GLOBAL)
-
 local UpvalueUtil = require("upvalueutil")
 
 local portal_moonrock
@@ -12,7 +8,7 @@ local MOONGLASS_MUSTTAGS = { "moonglass_piece" }
 local function spawn_moonglass(inst)
 	spawn_moonglass_task = nil
 	local x, y, z = inst.Transform:GetWorldPosition()
-	for _, ent in ipairs(TheSim:FindEntities(x, y, z, 4, MOONGLASS_MUSTTAGS)) do
+	for _, ent in ipairs(GLOBAL.TheSim:FindEntities(x, y, z, 4, MOONGLASS_MUSTTAGS)) do
 		if not ent.components.stackable:IsFull() then
 			local stackable = ent.components.stackable
 			local roomleft = stackable:RoomLeft()
@@ -27,7 +23,7 @@ local function spawn_moonglass(inst)
 		end
 	end
 	repeat
-		local moonglass = SpawnPrefab("moonglass")
+		local moonglass = GLOBAL.SpawnPrefab("moonglass")
 		local stackable = moonglass.components.stackable
 		local after_delta = glassed_moondials - stackable.maxsize
 		if after_delta <= 0 then
@@ -55,7 +51,7 @@ local function on_portal_remove(inst)
 end
 
 AddPrefabPostInit("multiplayer_portal_moonrock", function(inst)
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 	portal_moonrock = inst
@@ -67,7 +63,7 @@ end)
 
 local hooked = false
 AddPrefabPostInit("moondial", function(inst)
-	if hooked or not TheWorld.ismastersim then
+	if hooked or not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 	local _onalterawake, i, prev = UpvalueUtil.GetUpvalue(inst.OnLoad, "onalterawake")
@@ -75,7 +71,7 @@ AddPrefabPostInit("moondial", function(inst)
 		return
 	end
 	local function onalterawake_fn(inst, awake, ...)
-		if portal_moonrock and inst.is_glassed and not awake and (POPULATING or not inst.entity:IsAwake()) then
+		if portal_moonrock and inst.is_glassed and not awake and (GLOBAL.POPULATING or not inst.entity:IsAwake()) then
 			inst.sg:GoToState("idle")
 			schedule_spawn_moonglass()
 			inst.is_glassed = false
@@ -85,17 +81,17 @@ AddPrefabPostInit("moondial", function(inst)
 	end
 	inst:StopWatchingWorldState("isalterawake", _onalterawake)
 	inst:WatchWorldState("isalterawake", onalterawake_fn)
-	debug.setupvalue(prev, i, onalterawake_fn)
+	GLOBAL.debug.setupvalue(prev, i, onalterawake_fn)
 	hooked = true
 end)
 
 AddStategraphPostInit("moondial", function(self)
 	self.states["glassed_pst"].timeline = {
-		TimeEvent(10 * FRAMES, function(inst)
+		GLOBAL.TimeEvent(10 * GLOBAL.FRAMES, function(inst)
 			if portal_moonrock then
 				schedule_spawn_moonglass()
 			else
-				inst.components.lootdropper:FlingItem(SpawnPrefab("moonglass"))
+				inst.components.lootdropper:FlingItem(GLOBAL.SpawnPrefab("moonglass"))
 			end
 			inst.is_glassed = false
 		end),

@@ -1,11 +1,10 @@
-local AddPrefabPostInit = AddPrefabPostInit
-GLOBAL.setfenv(1, GLOBAL)
+local STRINGS = GLOBAL.STRINGS
 
 -- Vanilla prefabs/dummytarget.lua:MakeDummy (763928): gives the dummy 1000 max health and no minimum, so a big enough hit kills it
 -- Vanilla prefabs/dummytarget.lua:OnHealthDelta (763928): shows only the latest hit, so hits in one frame replace each other
 local function count_dps(t)
 	local dps = 0
-	local time = GetTime() - 1
+	local time = GLOBAL.GetTime() - 1
 
 	local j = 1
 	for i = 1, #t do
@@ -26,7 +25,7 @@ local function count_dps(t)
 end
 
 local function record_dps(t, amount)
-	t[#t + 1] = { amount = amount, time = GetTime() }
+	t[#t + 1] = { amount = amount, time = GLOBAL.GetTime() }
 end
 
 local function do_digits(inst)
@@ -58,7 +57,7 @@ local function OnHealthDelta(inst, data)
 end
 
 local function dummytarget_fix(inst)
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 
@@ -91,6 +90,6 @@ local CHS_CODES = {
 	["chs"] = true,
 }
 
-STRINGS.NAMES.DUMMYTARGET = CHS_CODES[LanguageTranslator.defaultlang] and "伤害测试木桩" or "Dummy Target"
-STRINGS.NAMES.DUMMYTARGET_LUNAR = CHS_CODES[LanguageTranslator.defaultlang] and "伤害测试木桩（月亮）" or "Lunar Dummy Target"
-STRINGS.NAMES.DUMMYTARGET_SHADOW = CHS_CODES[LanguageTranslator.defaultlang] and "伤害测试木桩（暗影）" or "Shadow Dummy Target"
+STRINGS.NAMES.DUMMYTARGET = CHS_CODES[GLOBAL.LanguageTranslator.defaultlang] and "伤害测试木桩" or "Dummy Target"
+STRINGS.NAMES.DUMMYTARGET_LUNAR = CHS_CODES[GLOBAL.LanguageTranslator.defaultlang] and "伤害测试木桩（月亮）" or "Lunar Dummy Target"
+STRINGS.NAMES.DUMMYTARGET_SHADOW = CHS_CODES[GLOBAL.LanguageTranslator.defaultlang] and "伤害测试木桩（暗影）" or "Shadow Dummy Target"

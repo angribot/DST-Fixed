@@ -1,14 +1,11 @@
-local AddPrefabPostInit = AddPrefabPostInit
-GLOBAL.setfenv(1, GLOBAL)
-
 local function classic_deploy_postinit(inst)
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 
 	if inst.components.deployable then
-		inst.components.deployable:SetDeployMode(DEPLOYMODE.ANYWHERE)
-		inst.components.deployable:SetDeploySpacing(DEPLOYSPACING.NONE)
+		inst.components.deployable:SetDeployMode(GLOBAL.DEPLOYMODE.ANYWHERE)
+		inst.components.deployable:SetDeploySpacing(GLOBAL.DEPLOYSPACING.NONE)
 	end
 end
 

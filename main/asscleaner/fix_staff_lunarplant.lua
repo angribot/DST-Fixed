@@ -1,5 +1,3 @@
-local AddPrefabPostInit = AddPrefabPostInit
-GLOBAL.setfenv(1, GLOBAL)
 local UpvalueUtil = require("upvalueutil")
 
 -- Vanilla components/weapon.lua:Weapon:OnAttack (765779): spends durability on the first hit, before the projectile bounces
@@ -15,7 +13,7 @@ local function break_if_depleted(inst, onfinished)
 end
 
 AddPrefabPostInit("staff_lunarplant", function(inst)
-	if not TheWorld.ismastersim then
+	if not GLOBAL.TheWorld.ismastersim then
 		return
 	end
 	local uses = inst.components.finiteuses
@@ -35,7 +33,7 @@ AddPrefabPostInit("staff_lunarplant", function(inst)
 	-- Vanilla components/projectile.lua:Projectile:DelayVisibility (765779): a state change from unequipping the staff can cancel a hidden projectile
 	uses:SetOnFinished(function(inst)
 		if firing then
-			inst:DoTaskInTime(inst.projectiledelay + FRAMES, break_if_depleted, onfinished)
+			inst:DoTaskInTime(inst.projectiledelay + GLOBAL.FRAMES, break_if_depleted, onfinished)
 		else
 			onfinished(inst)
 		end

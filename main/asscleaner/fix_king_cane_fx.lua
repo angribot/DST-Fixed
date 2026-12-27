@@ -1,6 +1,3 @@
-local AddPrefabPostInit = AddPrefabPostInit
-GLOBAL.setfenv(1, GLOBAL)
-
 -- Vanilla components/highlightchild.lua:OnSyncOwnerDirty (763928): passes on syncowner:value(), which is nil until the client registers the owner
 -- Vanilla prefabs/king_cane.lua:fx_OnChangeHighlightOwner (763928): indexes owner without a nil check
 local RETRY_FRAMES = 60
