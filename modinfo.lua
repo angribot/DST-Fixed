@@ -6,7 +6,7 @@ local function zheng(zh, en)
 	return LOC[locale] or en
 end
 
-version = "2.33.1"
+version = "2.33.2"
 name = zheng("纯净辅助", "Too Strong Fixed")
 author = zheng("鸭子乐园", "Ducklantis")
 
@@ -14,9 +14,10 @@ local new_modules = {}
 
 changelog = zheng(
 	[[
-- 调整代码结构
+- 【物品栏换皮肤】修复服务器崩溃
 
 近期更新：
+- 调整代码结构
 - 【强化启迪之冠】不再无视位面实体抵抗
 - 【强化启迪之冠】攻击附带位面伤害
 - 【强化启迪之冠】攻击对暗影阵营伤害更高
@@ -25,9 +26,10 @@ changelog = zheng(
 - 【强化启迪之冠】攻击特效改为绿色闪光
 ]],
 	[[
-- Restructure the code
+- Reskin From Inventory no longer crashes the server
 
 Recent Changes:
+- Restructure the code
 - Enhanced Enlightened Crown no longer ignores Planar Entity Protection
 - Enhanced Enlightened Crown adds Planar Damage to its hits
 - Enhanced Enlightened Crown deals more damage to shadow-aligned targets
