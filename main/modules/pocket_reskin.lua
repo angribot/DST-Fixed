@@ -9,7 +9,7 @@ HANDRESKIN.fn = function(act)
 	local staff = act.doer.components.inventory:GetEquippedItem(GLOBAL.EQUIPSLOTS.HANDS)
 	local act_pos = act:GetActionPoint()
 	if staff and staff.components.spellcaster then
-		staff.components.spellcaster:CastSpell(act.invobject, act_pos)
+		staff.components.spellcaster:CastSpell(act.invobject, act_pos, act.doer)
 		return true
 	end
 end
