@@ -34,6 +34,12 @@ local function WithValue(t, key, value, fn, ...)
 	return Restore(t, key, previous, GLOBAL.pcall(fn, ...))
 end
 
+local function SelectableBase(name, skin)
+	local normal = skin.is_skin and skin.type == "base" and type(skin.skins) == "table" and skin.skins.normal_skin
+	local event = GLOBAL.SKINS_EVENTLOCK[name]
+	return type(normal) == "string" and normal ~= "" and not GLOBAL.PREFAB_SKINS_SHOULD_NOT_SELECT[name] and (not event or GLOBAL.IsSpecialEventActive(event))
+end
+
 if GLOBAL.TheNet:GetIsServer() then
 	local check_client_ownership = InventoryProxy.CheckClientOwnership
 	function InventoryProxy:CheckClientOwnership(userid, skin_name, ...)
@@ -43,7 +49,7 @@ if GLOBAL.TheNet:GetIsServer() then
 		return check_client_ownership(self, userid, skin_name, ...)
 	end
 
-	local function CrossBase(character, name)
+	local function IsCrossCharacterBase(character, name)
 		local skin = GLOBAL.Prefabs[name]
 		if skin and skin.type == "base" and skin.base_prefab ~= character then
 			local characters = GLOBAL.GetActiveCharacterList()
@@ -52,7 +58,7 @@ if GLOBAL.TheNet:GetIsServer() then
 	end
 
 	-- Vanilla networking.lua:ValidateSpawnPrefabRequest (768999): validates mod characters and clothing but ignores the requested base
-	local function ModCharacterBase(userid, character, name, validated, base, ...)
+	local function AcceptOwnedModCharacterBase(userid, character, name, validated, base, ...)
 		if validated == character and base == nil and GLOBAL.TheInventory:CheckClientOwnership(userid, name) then
 			base = name
 		end
@@ -62,13 +68,13 @@ if GLOBAL.TheNet:GetIsServer() then
 	local validate_spawn_prefab_request = GLOBAL.ValidateSpawnPrefabRequest
 	function GLOBAL.ValidateSpawnPrefabRequest(...)
 		local userid, character, name = ...
-		if not CrossBase(character, name) then
+		if not IsCrossCharacterBase(character, name) or not SelectableBase(name, GLOBAL.Prefabs[name]) then
 			return validate_spawn_prefab_request(...)
 		end
 		if table.contains(GLOBAL.MODCHARACTERLIST, character) then
-			return ModCharacterBase(userid, character, name, validate_spawn_prefab_request(...))
+			return AcceptOwnedModCharacterBase(userid, character, name, validate_spawn_prefab_request(...))
 		end
-		local bases = GLOBAL.shallowcopy(GLOBAL.PREFAB_SKINS[character] or {})
+		local bases = GLOBAL.shallowcopy(GLOBAL.PREFAB_SKINS[character])
 		table.insert(bases, name)
 		return WithValue(GLOBAL.PREFAB_SKINS, character, bases, validate_spawn_prefab_request, ...)
 	end
@@ -76,11 +82,11 @@ if GLOBAL.TheNet:GetIsServer() then
 	local Wardrobe = require("components/wardrobe")
 	local activate = Wardrobe.ActivateChanging
 	function Wardrobe:ActivateChanging(doer, slots, ...)
-		if self.canbedressed or not slots or not CrossBase(doer.prefab, slots.base) then
+		if self.canbedressed or not slots or not IsCrossCharacterBase(doer.prefab, slots.base) then
 			return activate(self, doer, slots, ...)
 		end
 		local name = slots.base
-		if not GLOBAL.TheInventory:CheckClientOwnership(doer.userid, name) then
+		if not SelectableBase(name, GLOBAL.Prefabs[name]) or not GLOBAL.TheInventory:CheckClientOwnership(doer.userid, name) then
 			slots = GLOBAL.shallowcopy(slots)
 			slots.base = nil
 			return activate(self, doer, slots, ...)
@@ -97,6 +103,15 @@ if GLOBAL.TheNet:GetIsServer() then
 	end
 
 	local Skinner = require("components/skinner")
+	local set_skin_name = Skinner.SetSkinName
+	-- Vanilla components/skinner.lua:Skinner:SetSkinName (768999): assigns a linked beard without checking which character wears the base
+	function Skinner:SetSkinName(name, ...)
+		local skip_beard_setup = ...
+		if not skip_beard_setup and IsCrossCharacterBase(self.inst.prefab, name) then
+			return set_skin_name(self, name, true, GLOBAL.select(2, ...))
+		end
+		return set_skin_name(self, name, ...)
+	end
 
 	-- Vanilla components/skinner.lua:Skinner:SetSkinMode (763928): copy that falls back to the normal skin for every skin type
 	function Skinner:SetSkinMode(skintype, default_build)
@@ -144,6 +159,41 @@ if not GLOBAL.TheNet:IsDedicated() then
 		return load(self, ...)
 	end
 
+	local apply = Loadout.ApplySkinPresets
+	function Loadout:ApplySkinPresets(slots, ...)
+		if slots.base == nil and self.have_base_option and table.contains(GLOBAL.MODCHARACTERLIST, self.currentcharacter) then
+			slots = GLOBAL.shallowcopy(slots)
+			slots.base = self.currentcharacter .. "_none"
+		end
+		return apply(self, slots, ...)
+	end
+
+	-- Vanilla screens/redux/skinpresetspopup.lua:ScrollWidgetsCtor (768999): mod characters lack the base frame and use narrower row spacing
+	AddClassPostConstruct("screens/redux/skinpresetspopup", function(self)
+		local list = self.scroll_list
+		local rows = list:GetListWidgets()
+		if not table.contains(GLOBAL.MODCHARACTERLIST, self.character) or rows[1].base_icon then
+			return
+		end
+		local Frame = require("widgets/redux/accountitemframe")
+		for _, row in ipairs(rows) do
+			row.base_icon = row.root:AddChild(Frame())
+			row.base_icon:SetStyle_Normal()
+			row.base_icon:SetScale(0.4)
+			row.base_icon:SetPosition(-170, 0)
+			row.row_label:SetPosition(-210, -1)
+			row.root:SetPosition(20, 0)
+		end
+		local update = list.update_fn
+		list.update_fn = function(context, row, data, ...)
+			if data then
+				row.base_icon:SetItem(data.base or self.character .. "_none")
+			end
+			return update(context, row, data, ...)
+		end
+		list:RefreshView()
+	end)
+
 	local ClothingExplorerPanel = require("widgets/redux/clothingexplorerpanel")
 
 	local constructor = ClothingExplorerPanel._ctor
@@ -158,10 +208,14 @@ if not GLOBAL.TheNet:IsDedicated() then
 			return build(self, ...)
 		end
 		local bases = GLOBAL.GetCharacterSkinBases
-		local function AllBases()
+		local function AllBases(wearer)
 			local skins = {}
 			for _, character in ipairs(GLOBAL.GetActiveCharacterList()) do
-				GLOBAL.shallowcopy(bases(character), skins)
+				for name, skin in pairs(bases(character)) do
+					if character == wearer or SelectableBase(name, skin) then
+						skins[name] = skin
+					end
+				end
 			end
 			return skins
 		end
