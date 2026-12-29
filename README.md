@@ -35,7 +35,7 @@ Modules follow the categories in `modinfo.lua`. Show Bundle is enabled by defaul
 - **Nameable Backtrek Watch** — Name Backtrek and Rift Watches with a Feather Pencil.
 - **Short Backtrek Watch Cooldown** — Reduce subsequent Backtrek Watch cooldowns to 1 minute, including watches produced by Rift Watches. Existing cooldowns are unchanged.
 - **No Blow Dart Waste** — Drop darts instead of consuming them when they hit an invalid target.
-- **Reskin From Inventory** — Use the Clean Sweeper on inventory items, except Walking Canes, the King's Staff, and the Orange Staff.
+- **Reskin From Inventory** — Use the Clean Sweeper on inventory items, except Walking Canes, the King's Staff, and the Orange Staff. The server checks the equipped tool and its reskin rules before casting.
 - **No Bowing for Bee Queen Crown** — Stop players from bowing to other players wearing the crown.
 - **Glowing Mushroom Hats**
 - **Enhanced Gloomerang** — Remove the limit on active Gloomerang projectiles.
