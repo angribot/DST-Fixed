@@ -1,3 +1,5 @@
+GLOBAL.TUNING.ALLOW_CROSS_CHARACTER_BASE_SKINS = true
+
 local InventoryProxy = GLOBAL.InventoryProxy
 
 local FREE_SKINS = {
@@ -18,23 +20,18 @@ local FREE_SKINS = {
 	wonkey_none = true,
 }
 
-local function RestoreCharacterSkinBases(get_character_skin_bases, ...)
-	GLOBAL.GetCharacterSkinBases = get_character_skin_bases
+local function Restore(t, key, previous, ok, ...)
+	t[key] = previous
+	if not ok then
+		GLOBAL.error((...), 0)
+	end
 	return ...
 end
 
-local function WithAllCharacterSkinBases(fn)
-	return function(...)
-		local get_character_skin_bases = GLOBAL.GetCharacterSkinBases
-		GLOBAL.GetCharacterSkinBases = function()
-			local skins = {}
-			for _, character in ipairs(GLOBAL.GetActiveCharacterList()) do
-				GLOBAL.shallowcopy(get_character_skin_bases(character), skins)
-			end
-			return skins
-		end
-		return RestoreCharacterSkinBases(get_character_skin_bases, fn(...))
-	end
+local function WithValue(t, key, value, fn, ...)
+	local previous = t[key]
+	t[key] = value
+	return Restore(t, key, previous, GLOBAL.pcall(fn, ...))
 end
 
 if GLOBAL.TheNet:GetIsServer() then
@@ -46,28 +43,58 @@ if GLOBAL.TheNet:GetIsServer() then
 		return check_client_ownership(self, userid, skin_name, ...)
 	end
 
+	local function CrossBase(character, name)
+		local skin = GLOBAL.Prefabs[name]
+		if skin and skin.type == "base" and skin.base_prefab ~= character then
+			local characters = GLOBAL.GetActiveCharacterList()
+			return table.contains(characters, character) and table.contains(characters, skin.base_prefab) and table.contains(GLOBAL.PREFAB_SKINS[skin.base_prefab], name)
+		end
+	end
+
+	-- Vanilla networking.lua:ValidateSpawnPrefabRequest (768999): validates mod characters and clothing but ignores the requested base
+	local function ModCharacterBase(userid, character, name, validated, base, ...)
+		if validated == character and base == nil and GLOBAL.TheInventory:CheckClientOwnership(userid, name) then
+			base = name
+		end
+		return validated, base, ...
+	end
+
 	local validate_spawn_prefab_request = GLOBAL.ValidateSpawnPrefabRequest
 	function GLOBAL.ValidateSpawnPrefabRequest(...)
-		local REAL_PREFAB_SKINS = GLOBAL.deepcopy(GLOBAL.PREFAB_SKINS)
-		local characterlist = GLOBAL.GetActiveCharacterList()
-		for _, character in ipairs(characterlist) do
-			if GLOBAL.PREFAB_SKINS[character] then
-				for _, _character in ipairs(characterlist) do
-					if REAL_PREFAB_SKINS[_character] then
-						for _, skin in ipairs(REAL_PREFAB_SKINS[_character]) do
-							table.insert(GLOBAL.PREFAB_SKINS[character], skin)
-						end
-					end
-				end
-			end
+		local userid, character, name = ...
+		if not CrossBase(character, name) then
+			return validate_spawn_prefab_request(...)
 		end
-		local prefab, skin, body, hand, legs, feet = validate_spawn_prefab_request(...)
-		GLOBAL.PREFAB_SKINS = REAL_PREFAB_SKINS
-		return prefab, skin, body, hand, legs, feet
+		if table.contains(GLOBAL.MODCHARACTERLIST, character) then
+			return ModCharacterBase(userid, character, name, validate_spawn_prefab_request(...))
+		end
+		local bases = GLOBAL.shallowcopy(GLOBAL.PREFAB_SKINS[character] or {})
+		table.insert(bases, name)
+		return WithValue(GLOBAL.PREFAB_SKINS, character, bases, validate_spawn_prefab_request, ...)
 	end
 
 	local Wardrobe = require("components/wardrobe")
-	Wardrobe.ActivateChanging = WithAllCharacterSkinBases(Wardrobe.ActivateChanging)
+	local activate = Wardrobe.ActivateChanging
+	function Wardrobe:ActivateChanging(doer, slots, ...)
+		if self.canbedressed or not slots or not CrossBase(doer.prefab, slots.base) then
+			return activate(self, doer, slots, ...)
+		end
+		local name = slots.base
+		if not GLOBAL.TheInventory:CheckClientOwnership(doer.userid, name) then
+			slots = GLOBAL.shallowcopy(slots)
+			slots.base = nil
+			return activate(self, doer, slots, ...)
+		end
+		local bases = GLOBAL.GetCharacterSkinBases
+		local function Expanded(character)
+			local skins = bases(character)
+			if character == doer.prefab then
+				skins[name] = GLOBAL.Prefabs[name]
+			end
+			return skins
+		end
+		return WithValue(GLOBAL, "GetCharacterSkinBases", Expanded, activate, self, doer, slots, ...)
+	end
 
 	local Skinner = require("components/skinner")
 
@@ -107,6 +134,16 @@ if not GLOBAL.TheNet:IsDedicated() then
 		return check_ownership(self, skin_name, ...)
 	end
 
+	local Loadout = require("widgets/redux/loadoutselect")
+	local load = Loadout._LoadSavedSkins
+	-- Vanilla widgets/redux/loadoutselect.lua:LoadoutSelect (768999): checks have_base_option after loading skins to decide whether to build the base panel
+	function Loadout:_LoadSavedSkins(...)
+		if table.contains(GLOBAL.MODCHARACTERLIST, self.currentcharacter) then
+			self.have_base_option = true
+		end
+		return load(self, ...)
+	end
+
 	local ClothingExplorerPanel = require("widgets/redux/clothingexplorerpanel")
 
 	local constructor = ClothingExplorerPanel._ctor
@@ -115,7 +152,21 @@ if not GLOBAL.TheNet:IsDedicated() then
 		self.filter_bar:ShowFilter("heroFilter")
 	end
 
-	ClothingExplorerPanel._BuildItemExplorer = WithAllCharacterSkinBases(ClothingExplorerPanel._BuildItemExplorer)
+	local build = ClothingExplorerPanel._BuildItemExplorer
+	function ClothingExplorerPanel:_BuildItemExplorer(...)
+		if self.item_type ~= "base" or self.npccharacter then
+			return build(self, ...)
+		end
+		local bases = GLOBAL.GetCharacterSkinBases
+		local function AllBases()
+			local skins = {}
+			for _, character in ipairs(GLOBAL.GetActiveCharacterList()) do
+				GLOBAL.shallowcopy(bases(character), skins)
+			end
+			return skins
+		end
+		return WithValue(GLOBAL, "GetCharacterSkinBases", AllBases, build, self, ...)
+	end
 
 	local get_affinity_filter_for_hero = GLOBAL.GetAffinityFilterForHero
 	function GLOBAL.GetAffinityFilterForHero(herocharacter, ...)

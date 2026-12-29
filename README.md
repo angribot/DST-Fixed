@@ -14,7 +14,7 @@ Modules follow the categories in `modinfo.lua`. Show Bundle is enabled by defaul
 
 - **Enable Quick Attack** — Remove the player attack-speed limit, including darts and the Howlitzer.
 - **Inventory Unwrap** — Unwrap items into an inventory or container instead of dropping them on the ground.
-- **Extended Player Skins** — Allow players to use other characters' skins.
+- **Extended Player Skins** — Choose another survivor’s base appearance in character selection or at a Wardrobe, including mod characters. Restricted defaults still require ownership. This module sets `TUNING.ALLOW_CROSS_CHARACTER_BASE_SKINS` to `true` so other mods can recognize the same rule without a dependency. Item skins and explicit character restrictions are unchanged.
 - **Static Sit Emote** — Always use the sitting animation for `/sit`.
 - **Scratch Emote**
 - **Disable Ghost Hounded** — Exclude ghost players from the player count when hound attacks start.
