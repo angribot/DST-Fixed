@@ -7,11 +7,17 @@ HANDRESKIN.fn = function(act)
 		return false
 	end
 	local staff = act.doer.components.inventory:GetEquippedItem(GLOBAL.EQUIPSLOTS.HANDS)
-	local act_pos = act:GetActionPoint()
-	if staff and staff.components.spellcaster then
-		staff.components.spellcaster:CastSpell(act.invobject, act_pos, act.doer)
-		return true
+	if not staff or staff.prefab ~= "reskin_tool" then
+		return false
 	end
+	local caster = staff.components.spellcaster
+	local act_pos = act:GetActionPoint()
+	-- Vanilla components/spellcaster.lua:SpellCaster:CanCast (768999): rejects inventory items in limbo before checking the tool's own rules
+	if not caster.can_cast_fn(act.doer, act.invobject, act_pos, staff) then
+		return false
+	end
+	caster:CastSpell(act.invobject, act_pos, act.doer)
+	return true
 end
 
 AddAction(HANDRESKIN)
