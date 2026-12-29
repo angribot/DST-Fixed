@@ -6,7 +6,7 @@ local function zheng(zh, en)
 	return LOC[locale] or en
 end
 
-version = "2.33.2"
+version = "2.33.3"
 name = zheng("纯净辅助", "Too Strong Fixed")
 author = zheng("鸭子乐园", "Ducklantis")
 
@@ -14,9 +14,13 @@ local new_modules = {}
 
 changelog = zheng(
 	[[
-- 【物品栏换皮肤】修复服务器崩溃
+- 【皮肤套用优化】恢复跨角色套用模组皮肤
+- 【皮肤套用优化】支持模组角色的皮肤预设
+- 【皮肤套用优化】不再同时套用其他角色的胡须
+- 【物品栏换皮肤】修复无法换肤时仍然施法的问题
 
 近期更新：
+- 【物品栏换皮肤】修复服务器崩溃
 - 调整代码结构
 - 【强化启迪之冠】不再无视位面实体抵抗
 - 【强化启迪之冠】攻击附带位面伤害
@@ -26,9 +30,13 @@ changelog = zheng(
 - 【强化启迪之冠】攻击特效改为绿色闪光
 ]],
 	[[
-- Reskin From Inventory no longer crashes the server
+- Extended Player Skins restores cross-character use of modded skins
+- Extended Player Skins supports skin presets for mod characters
+- Extended Player Skins no longer applies another character's beard
+- Reskin From Inventory no longer casts when reskinning is unavailable
 
 Recent Changes:
+- Reskin From Inventory no longer crashes the server
 - Restructure the code
 - Enhanced Enlightened Crown no longer ignores Planar Entity Protection
 - Enhanced Enlightened Crown adds Planar Damage to its hits
