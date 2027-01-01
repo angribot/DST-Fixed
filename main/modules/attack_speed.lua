@@ -61,6 +61,16 @@ AddPlayerPostInit(function(inst)
 	end
 end)
 
+-- Vanilla components/combat.lua:Combat:DoAttack (770015): throws the equipped projectile itself when the last dart leaves the hands
+local function MatchesShotWeapon(inst, weapon)
+	local hands = inst.components.inventory:GetEquippedItem(slots.HANDS)
+	if hands ~= nil or weapon == nil then
+		return hands == weapon
+	end
+	local projectile = weapon:IsValid() and weapon.components.projectile
+	return projectile and projectile.owner == inst and projectile:IsThrown()
+end
+
 -- Vanilla entityscript.lua:EntityScript:PerformBufferedAction (770015): clears the buffered attack after its success callbacks return
 local function FinishArmorSwap(inst, interrupted)
 	local mem = inst.sg.statemem
@@ -76,7 +86,7 @@ local function FinishArmorSwap(inst, interrupted)
 		and pending.ready
 		and inst.bufferedaction == nil
 		and (inst.components.locomotor.bufferedaction == nil or inst.components.locomotor.bufferedaction.action == GLOBAL.ACTIONS.ATTACK)
-		and inv:GetEquippedItem(slots.HANDS) == pending.weapon
+		and MatchesShotWeapon(inst, pending.weapon)
 		and inv:GetEquippedItem(slots.BODY) == pending.worn
 		and item:IsValid()
 		and inv:CanAccessItem(item)
