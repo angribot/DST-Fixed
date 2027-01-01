@@ -1,11 +1,121 @@
 TUNING.WILSON_ATTACK_PERIOD = 0.1
 
+local slots = GLOBAL.EQUIPSLOTS
+
+local function IsBoneArmor(item)
+	return item ~= nil and item.prefab == "armorskeleton"
+end
+
+-- Vanilla entityscript.lua:EntityScript:PushBufferedAction (770015): even instant EQUIP fails the previous buffered action first
+local function QueueArmorSwap(inst, act, run, try_instant)
+	local sg = inst.sg
+	if not (sg and sg.currentstate and sg.currentstate.name == "blowdart" and sg:HasStateTag("abouttoattack")) then
+		return false
+	end
+	local inv = inst.components.inventory
+	local worn = inv:GetEquippedItem(slots.BODY)
+	local shot = inst:GetBufferedAction()
+	if not IsBoneArmor(worn) or worn == act.invobject or not shot or shot.action ~= GLOBAL.ACTIONS.ATTACK then
+		return false
+	end
+
+	local mem = sg.statemem
+	local pending = mem.fixed_armor
+	if not pending then
+		pending = { worn = worn, weapon = inv:GetEquippedItem(slots.HANDS) }
+		mem.fixed_armor = pending
+		shot:AddSuccessAction(function()
+			pending.ready = true
+		end)
+	end
+	local previous = pending.action
+	pending.action, pending.run, pending.instant = act, run, try_instant
+	if previous and previous ~= act then
+		previous:Fail()
+	end
+	return true
+end
+
+-- Vanilla components/inventory.lua:Inventory:ControllerUseItemOnSelfFromInvTile (770015): sends the selected action to the player's locomotor
+AddPlayerPostInit(function(inst)
+	if not GLOBAL.TheWorld.ismastersim then
+		return
+	end
+	local locomotor = inst.components.locomotor
+	local PushAction = locomotor.PushAction
+	function locomotor:PushAction(act, run, try_instant)
+		if act and act.action == GLOBAL.ACTIONS.EQUIP and IsBoneArmor(act.invobject) and QueueArmorSwap(inst, act, run, try_instant) then
+			return
+		end
+		return PushAction(self, act, run, try_instant)
+	end
+end)
+
+-- Vanilla entityscript.lua:EntityScript:PerformBufferedAction (770015): clears the buffered attack after its success callbacks return
+local function FinishArmorSwap(inst, interrupted)
+	local mem = inst.sg.statemem
+	local pending = mem.fixed_armor
+	if pending == nil then
+		return
+	end
+	mem.fixed_armor = nil
+	local inv = inst.components.inventory
+	local item = pending.action.invobject
+	if
+		not interrupted
+		and pending.ready
+		and inst:GetBufferedAction() == nil
+		and inv:GetEquippedItem(slots.HANDS) == pending.weapon
+		and inv:GetEquippedItem(slots.BODY) == pending.worn
+		and item:IsValid()
+		and inv:CanAccessItem(item)
+	then
+		inst.components.locomotor:PushAction(pending.action, pending.run, pending.instant)
+	else
+		pending.action:Fail()
+	end
+end
+
+-- Vanilla components/inventory.lua:Inventory:Equip (770015): replaces the old item before queued unequip and equip events reach the stategraph
+-- Vanilla stategraph.lua:StateGraphInstance:HandleEvent (770015): only a truthy state handler suppresses the global equipment animation
+local function KeepArmorSwap(state)
+	local onexit = state.onexit
+	state.onexit = function(inst, ...)
+		FinishArmorSwap(inst, true)
+		return onexit(inst, ...)
+	end
+
+	local unequip = state.events.unequip.fn
+	state.events.unequip.fn = function(inst, data)
+		if data.eslot == slots.BODY and IsBoneArmor(data.item) then
+			local replacement = inst.components.inventory:GetEquippedItem(slots.BODY)
+			if replacement ~= data.item and IsBoneArmor(replacement) then
+				inst.sg.statemem.fixed_replacement = replacement
+				return true
+			end
+		end
+		return unequip(inst, data)
+	end
+	local equip = state.events.equip.fn
+	state.events.equip.fn = function(inst, data)
+		if data.eslot == slots.BODY and data.item ~= nil and data.item == inst.sg.statemem.fixed_replacement then
+			inst.sg.statemem.fixed_replacement = nil
+			return true
+		end
+		return equip(inst, data)
+	end
+end
+
 -- Vanilla stategraphs/SGwilson.lua:blowdart (763928): keeps the "attack" tag until a 14-frame (chained) or 18-frame timeout; the dart leaves at frame 9 or 14
 -- Vanilla components/playercontroller.lua:PlayerController:OnRemoteAttackButton (763928): checks "abouttoattack" instead only for remote predicting authorities
-local function PatchBlowdartState(sg)
+local function PatchBlowdartState(sg, server)
 	local state = sg.states.blowdart
 	if state == nil then
 		return
+	end
+
+	if server then
+		KeepArmorSwap(state)
 	end
 
 	local function EndAttackAfterShot(inst)
@@ -14,6 +124,9 @@ local function PatchBlowdartState(sg)
 			-- Vanilla stategraphs/SGwilson.lua:blowdart (763928): ontimeout makes the same change later
 			inst_sg:RemoveStateTag("attack")
 			inst_sg:AddStateTag("idle")
+			if server then
+				FinishArmorSwap(inst, false)
+			end
 		end
 	end
 
@@ -36,6 +149,10 @@ local function PatchBlowdartState(sg)
 	end
 end
 
-AddStategraphPostInit("wilson", PatchBlowdartState)
+AddStategraphPostInit("wilson", function(sg)
+	PatchBlowdartState(sg, true)
+end)
 -- Vanilla stategraphs/SGwilson_client.lua:blowdart (763928): the state lag-compensated clients predict with
-AddStategraphPostInit("wilson_client", PatchBlowdartState)
+AddStategraphPostInit("wilson_client", function(sg)
+	PatchBlowdartState(sg, false)
+end)
