@@ -76,9 +76,25 @@ local function FinishArmorSwap(inst, interrupted)
 	end
 end
 
--- Vanilla components/inventory.lua:Inventory:Equip (770015): replaces the old item before queued unequip and equip events reach the stategraph
+-- Vanilla components/inventory.lua:Inventory:Equip (770015): a swap emits unequip, then equip, before the stategraph processes either
+-- Vanilla stategraph.lua:StateGraphInstance:HandleEvents (770015): the ordered queue can hold multiple swaps before the next update
+local function FindReplacement(sg, removed)
+	local found = false
+	for _, event in ipairs(sg.bufferedevents) do
+		if event.data == removed then
+			found = true
+		elseif found and (event.name == "equip" or event.name == "unequip") then
+			local data = event.data
+			if event.name == "equip" and data.eslot == slots.BODY and data.item ~= removed.item and IsBoneArmor(data.item) then
+				return data
+			end
+			break
+		end
+	end
+end
+
 -- Vanilla stategraph.lua:StateGraphInstance:HandleEvent (770015): only a truthy state handler suppresses the global equipment animation
-local function KeepArmorSwap(state)
+local function PatchArmorSwapHandlers(state)
 	local onexit = state.onexit
 	state.onexit = function(inst, ...)
 		FinishArmorSwap(inst, true)
@@ -88,8 +104,8 @@ local function KeepArmorSwap(state)
 	local unequip = state.events.unequip.fn
 	state.events.unequip.fn = function(inst, data)
 		if data.eslot == slots.BODY and IsBoneArmor(data.item) then
-			local replacement = inst.components.inventory:GetEquippedItem(slots.BODY)
-			if replacement ~= data.item and IsBoneArmor(replacement) then
+			local replacement = FindReplacement(inst.sg, data)
+			if replacement then
 				inst.sg.statemem.fixed_replacement = replacement
 				return true
 			end
@@ -98,7 +114,7 @@ local function KeepArmorSwap(state)
 	end
 	local equip = state.events.equip.fn
 	state.events.equip.fn = function(inst, data)
-		if data.eslot == slots.BODY and data.item ~= nil and data.item == inst.sg.statemem.fixed_replacement then
+		if data == inst.sg.statemem.fixed_replacement then
 			inst.sg.statemem.fixed_replacement = nil
 			return true
 		end
@@ -115,7 +131,7 @@ local function PatchBlowdartState(sg, server)
 	end
 
 	if server then
-		KeepArmorSwap(state)
+		PatchArmorSwapHandlers(state)
 	end
 
 	local function EndAttackAfterShot(inst)
