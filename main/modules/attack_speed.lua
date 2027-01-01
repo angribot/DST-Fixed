@@ -7,9 +7,9 @@ local function IsBoneArmor(item)
 end
 
 -- Vanilla entityscript.lua:EntityScript:PushBufferedAction (770015): even instant EQUIP fails the previous buffered action first
-local function QueueArmorSwap(inst, act, run)
+local function HandleArmorSwap(inst, act, run)
 	local sg = inst.sg
-	if not (sg and sg.currentstate and sg.currentstate.name == "blowdart" and sg:HasStateTag("abouttoattack")) then
+	if not (sg and sg.currentstate and sg.currentstate.name == "blowdart") then
 		return false
 	end
 	local inv = inst.components.inventory
@@ -19,16 +19,26 @@ local function QueueArmorSwap(inst, act, run)
 		return false
 	end
 
+	-- Vanilla components/locomotor.lua:LocoMotor:PushAction (770015): clears a queued chase before sending even an instant action to the entity
+	if inst.bufferedaction == nil then
+		inst:PushBufferedAction(act)
+		return true
+	end
+	if not sg:HasStateTag("abouttoattack") then
+		return false
+	end
+
 	local mem = sg.statemem
 	local pending = mem.fixed_armor
 	if not pending then
-		pending = { worn = worn, weapon = inv:GetEquippedItem(slots.HANDS) }
+		pending = {}
 		mem.fixed_armor = pending
 		shot:AddSuccessAction(function()
 			pending.ready = true
 		end)
 	end
 	local previous = pending.action
+	pending.worn, pending.weapon = worn, inv:GetEquippedItem(slots.HANDS)
 	pending.action, pending.run = act, run
 	if previous then
 		previous:Fail()
@@ -44,7 +54,7 @@ AddPlayerPostInit(function(inst)
 	local locomotor = inst.components.locomotor
 	local PushAction = locomotor.PushAction
 	function locomotor:PushAction(act, run, ...)
-		if act and act.action == GLOBAL.ACTIONS.EQUIP and IsBoneArmor(act.invobject) and QueueArmorSwap(inst, act, run) then
+		if act and act.action == GLOBAL.ACTIONS.EQUIP and IsBoneArmor(act.invobject) and HandleArmorSwap(inst, act, run) then
 			return
 		end
 		return PushAction(self, act, run, ...)
@@ -64,7 +74,8 @@ local function FinishArmorSwap(inst, interrupted)
 	if
 		not interrupted
 		and pending.ready
-		and inst:GetBufferedAction() == nil
+		and inst.bufferedaction == nil
+		and (inst.components.locomotor.bufferedaction == nil or inst.components.locomotor.bufferedaction.action == GLOBAL.ACTIONS.ATTACK)
 		and inv:GetEquippedItem(slots.HANDS) == pending.weapon
 		and inv:GetEquippedItem(slots.BODY) == pending.worn
 		and item:IsValid()
