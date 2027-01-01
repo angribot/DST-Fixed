@@ -30,6 +30,7 @@ local config_table = {
 	NAMEABLE_WATCHES = "nameable_watches",
 	SHORT_BACKTREK_WATCH_COOLDOWN = "short_backtrek_watch_cooldown",
 	NODARTWASTE = "no_lost_blowdart",
+	NO_BOMB_SELF_DAMAGE = "no_bomb_self_damage",
 	POCKETRESKIN = "pocket_reskin",
 	BEEQUEENHAT = "facking_hivehat",
 	MHATS = "glowing_mushroom_hats",
