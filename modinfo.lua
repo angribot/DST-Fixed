@@ -6,7 +6,7 @@ local function zheng(zh, en)
 	return LOC[locale] or en
 end
 
-version = "2.33.3"
+version = "2.34.0"
 name = zheng("纯净辅助", "Too Strong Fixed")
 author = zheng("鸭子乐园", "Ducklantis")
 
@@ -14,36 +14,12 @@ local new_modules = { NO_BOMB_SELF_DAMAGE = true }
 
 changelog = zheng(
 	[[
-- 【皮肤套用优化】恢复跨角色套用模组皮肤
-- 【皮肤套用优化】支持模组角色的皮肤预设
-- 【皮肤套用优化】不再同时套用其他角色的胡须
-- 【物品栏换皮肤】修复无法换肤时仍然施法的问题
-
-近期更新：
-- 【物品栏换皮肤】修复服务器崩溃
-- 调整代码结构
-- 【强化启迪之冠】不再无视位面实体抵抗
-- 【强化启迪之冠】攻击附带位面伤害
-- 【强化启迪之冠】攻击对暗影阵营伤害更高
-- 【强化启迪之冠】天体珠宝提升攻击伤害
-- 【强化启迪之冠】月亮碎片消耗不再随攻击倍率增加
-- 【强化启迪之冠】攻击特效改为绿色闪光
+- 新模块【投掷炸弹免疫自伤】
+- 【解除玩家攻速限制】切换骨甲不再打断吹箭和嚎弹炮的连射
 ]],
 	[[
-- Extended Player Skins restores cross-character use of modded skins
-- Extended Player Skins supports skin presets for mod characters
-- Extended Player Skins no longer applies another character's beard
-- Reskin From Inventory no longer casts when reskinning is unavailable
-
-Recent Changes:
-- Reskin From Inventory no longer crashes the server
-- Restructure the code
-- Enhanced Enlightened Crown no longer ignores Planar Entity Protection
-- Enhanced Enlightened Crown adds Planar Damage to its hits
-- Enhanced Enlightened Crown deals more damage to shadow-aligned targets
-- Enhanced Enlightened Crown deals more damage with Celestial Jewels
-- Enhanced Enlightened Crown no longer uses more Moon Shards with damage multipliers
-- Enhanced Enlightened Crown shows its hits as a green flash
+- New module: No Self-Damage from Thrown Bombs
+- Enable Quick Attack now preserves consecutive dart and Howlitzer shots when switching between pieces of Bone Armor
 ]]
 )
 description = zheng("版本: ", "Version: ") .. version .. zheng("\n\n本次更新:\n", "\n\nChange:\n") .. changelog
