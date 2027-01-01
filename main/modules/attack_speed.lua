@@ -33,6 +33,13 @@ local function HandleArmorSwap(inst, act, run)
 	if not pending then
 		pending = {}
 		mem.fixed_armor = pending
+		-- Vanilla entityscript.lua:EntityScript:PushEvent_Internal (770015): listeners run before the stategraph queues the unequip event
+		pending.onunequip = function(_, data)
+			if data.item == pending.worn then
+				pending.worn = nil
+			end
+		end
+		inst:ListenForEvent("unequip", pending.onunequip)
 		shot:AddSuccessAction(function()
 			pending.ready = true
 		end)
@@ -79,6 +86,7 @@ local function FinishArmorSwap(inst, interrupted)
 		return
 	end
 	mem.fixed_armor = nil
+	inst:RemoveEventCallback("unequip", pending.onunequip)
 	local inv = inst.components.inventory
 	local item = pending.action.invobject
 	if
@@ -87,6 +95,7 @@ local function FinishArmorSwap(inst, interrupted)
 		and inst.bufferedaction == nil
 		and (inst.components.locomotor.bufferedaction == nil or inst.components.locomotor.bufferedaction.action == GLOBAL.ACTIONS.ATTACK)
 		and MatchesShotWeapon(inst, pending.weapon)
+		and pending.worn ~= nil
 		and inv:GetEquippedItem(slots.BODY) == pending.worn
 		and item:IsValid()
 		and inv:CanAccessItem(item)
