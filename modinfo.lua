@@ -10,7 +10,7 @@ version = "2.33.3"
 name = zheng("纯净辅助", "Too Strong Fixed")
 author = zheng("鸭子乐园", "Ducklantis")
 
-local new_modules = {}
+local new_modules = { NO_BOMB_SELF_DAMAGE = true }
 
 changelog = zheng(
 	[[
@@ -232,6 +232,16 @@ configuration_options = {
 		name = "NODARTWASTE",
 		label = zheng("吹箭不浪费", "No Blow Dart Waste"),
 		hover = zheng("吹箭打在无效目标上面时会掉落而不是消失", "No blow dart waste when hitting a dead target"),
+		options = boolean,
+		default = false,
+	},
+	{
+		name = "NO_BOMB_SELF_DAMAGE",
+		label = zheng("投掷炸弹免疫自伤", "No Self-Damage from Thrown Bombs"),
+		hover = zheng(
+			"亮茄炸弹、南瓜炸弹和蚊子炸弹不会炸伤投掷者。南瓜炸弹仍会击退投掷者。",
+			"Brightshade Bombs, Pumpkin Bombs, and Skeeter Bombs don't hurt the thrower. Pumpkin Bombs still knock the thrower back."
+		),
 		options = boolean,
 		default = false,
 	},
