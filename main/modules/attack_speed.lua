@@ -7,7 +7,7 @@ local function IsBoneArmor(item)
 end
 
 -- Vanilla entityscript.lua:EntityScript:PushBufferedAction (770015): even instant EQUIP fails the previous buffered action first
-local function QueueArmorSwap(inst, act, run, try_instant)
+local function QueueArmorSwap(inst, act, run)
 	local sg = inst.sg
 	if not (sg and sg.currentstate and sg.currentstate.name == "blowdart" and sg:HasStateTag("abouttoattack")) then
 		return false
@@ -15,7 +15,7 @@ local function QueueArmorSwap(inst, act, run, try_instant)
 	local inv = inst.components.inventory
 	local worn = inv:GetEquippedItem(slots.BODY)
 	local shot = inst:GetBufferedAction()
-	if not IsBoneArmor(worn) or worn == act.invobject or not shot or shot.action ~= GLOBAL.ACTIONS.ATTACK then
+	if not IsBoneArmor(worn) or not shot or shot.action ~= GLOBAL.ACTIONS.ATTACK then
 		return false
 	end
 
@@ -29,8 +29,8 @@ local function QueueArmorSwap(inst, act, run, try_instant)
 		end)
 	end
 	local previous = pending.action
-	pending.action, pending.run, pending.instant = act, run, try_instant
-	if previous and previous ~= act then
+	pending.action, pending.run = act, run
+	if previous then
 		previous:Fail()
 	end
 	return true
@@ -43,11 +43,11 @@ AddPlayerPostInit(function(inst)
 	end
 	local locomotor = inst.components.locomotor
 	local PushAction = locomotor.PushAction
-	function locomotor:PushAction(act, run, try_instant)
-		if act and act.action == GLOBAL.ACTIONS.EQUIP and IsBoneArmor(act.invobject) and QueueArmorSwap(inst, act, run, try_instant) then
+	function locomotor:PushAction(act, run, ...)
+		if act and act.action == GLOBAL.ACTIONS.EQUIP and IsBoneArmor(act.invobject) and QueueArmorSwap(inst, act, run) then
 			return
 		end
-		return PushAction(self, act, run, try_instant)
+		return PushAction(self, act, run, ...)
 	end
 end)
 
@@ -70,7 +70,7 @@ local function FinishArmorSwap(inst, interrupted)
 		and item:IsValid()
 		and inv:CanAccessItem(item)
 	then
-		inst.components.locomotor:PushAction(pending.action, pending.run, pending.instant)
+		inst.components.locomotor:PushAction(pending.action, pending.run)
 	else
 		pending.action:Fail()
 	end
